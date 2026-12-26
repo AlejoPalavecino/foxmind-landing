@@ -1,0 +1,154 @@
+/* Tokens alineados con Brújula (ProtipoFoxMind/docs/design/README.md) */
+:root {
+  --sky-top: #5a9fe0;
+  --sky-mid: #8cc2f0;
+  --sky-low: #cfe6fb;
+  --sun: #ffe6b8;
+
+  --ink: #202c3d;          /* texto principal y CTA oscuro */
+  --ink-soft: #4a5a70;
+  --ink-muted: #5a687c;    /* texto chico secundario: >= 4,5:1 sobre blanco y sobre los celestes claros */
+  --on-sky: #0f2a47;       /* texto sobre cielo claro */
+  --accent: #b74710;       /* acción (blanco encima 5,35:1) */
+  --accent-bright: #f07a2b;/* solo decorativo */
+  --focus: #256082;
+
+  /* Colores de estado: el color dice el tipo de mensaje en todo el sitio.
+     ok = confirmación / al día · warn = atención / a medias · err = error / urgente · info = neutro.
+     *-ink es el texto (>= 4,5:1 sobre su *-bg y sobre blanco). */
+  --ok-ink: #1f6b3a;   --ok: #2f9e5a;   --ok-bg: #e3f4e8;
+  --warn-ink: #7a5200; --warn: #e0a21b; --warn-bg: #fff4d4;
+  --err-ink: #b42318;  --err: #d9452f;  --err-bg: #fde8e4;
+  --info-ink: #256082; --info: #4a8fc4; --info-bg: #e6f0f8;
+
+  --surface: #ffffff;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.86);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --shadow-soft: 0 10px 30px -12px rgb(15 42 71 / 0.35);
+
+  --font-display: 'Bricolage Grotesque Variable', 'Nunito Variable', system-ui, sans-serif;
+  --font-sans: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Escala tipográfica única: cada nivel tiene el mismo tamaño en todas las secciones.
+     h2 = título de sección · h3 = subtítulo grande (capítulos, pasos, demo)
+     h4 = título de tarjeta · lead = bajada bajo un título · body = texto de tarjeta
+     meta = datos chicos · eyebrow = etiqueta en mayúsculas sobre el título */
+  --fs-h2: clamp(2.2rem, 4.8vw, 4.2rem);
+  --fs-h3: clamp(1.7rem, 3vw, 2.6rem);
+  --fs-h4: 1.3rem;
+  --fs-lead: clamp(1.05rem, 1.3vw, 1.2rem);
+  --fs-body: 1rem;
+  --fs-meta: .85rem;
+  --fs-eyebrow: .8rem;
+
+  --radius-pill: 999px;
+  --radius-card: 20px;
+  --gutter: clamp(16px, 4vw, 56px);
+  --maxw: 1240px;
+  --space-block: clamp(84px, 8.4vw, 120px); /* aire entre bloques grandes de una misma sección */
+
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--sky-low);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip; /* clip, no hidden: no rompe position: sticky */
+}
+
+img, svg { display: block; max-width: 100%; }
+
+/* Dos familias en todo el sitio: Bricolage (titulares) y Nunito (texto).
+   Los acentos dentro de un titular no cambian de fuente: solo de color. */
+h1, h2, h3, .demo-title, .giant {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+}
+p, li { text-wrap: pretty; }
+:is(h1, h2, h3, .demo-title) em { font-style: normal; }
+
+a { color: inherit; }
+button, input, select, textarea { font: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px; left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  transform: translateY(-160%);
+  transition: transform .2s ease;
+}
+.skip-link:focus { transform: none; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  font-size: 1rem;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.btn svg { width: 18px; height: 18px; flex: none; transition: transform .2s ease; }
+.btn:hover svg { transform: translateX(3px); }
+.btn:active { transform: scale(.98); }
+
+.btn-dark { background: var(--ink); color: #fff; box-shadow: var(--shadow-soft); }
+.btn-dark:hover { background: #2c3b51; }
+
+.btn-ghost { color: var(--on-sky); padding-inline: 8px; }
+.btn-ghost .btn-ghost-icon {
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-soft);
+}
+.btn-ghost:hover svg { transform: translateY(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

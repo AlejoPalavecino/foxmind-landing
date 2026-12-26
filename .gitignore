@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+
+# Material interno: no va al repositorio público
+docs/
+assets-src/
+.claude/

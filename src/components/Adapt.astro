@@ -1,0 +1,244 @@
+---
+/*
+  «Adaptar»: se elige qué necesita el estudiante y la hoja de siempre se convierte en uno de tres
+  formatos que existen en FoxMind (guía de lectura, ficha y esquema). El ejemplo es ilustrativo.
+  Sin JS se ven los tres formatos uno debajo del otro; adapt.ts los convierte en pestañas.
+*/
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { adapt } = t(lang).solution;
+const { guide, card, map } = adapt;
+const formats = [guide, card, map];
+---
+<div class="adapt" id="adaptar" role="region" aria-labelledby="adapt-title" data-adapt>
+  <img class="foxy" src={url('/foxy/foxy-pizarron-560.webp')} alt="" width="560" height="468" loading="lazy" decoding="async" />
+  <div class="board">
+    <div class="copy">
+      <h3 class="title" id="adapt-title">{adapt.title}</h3>
+      <p class="lead">{adapt.lead}</p>
+      <div class="needs" role="tablist" aria-label={adapt.tabsLabel} aria-orientation="vertical">
+        {formats.map((f, i) => (
+          <button type="button" role="tab" id={`adapt-tab-${i}`} aria-controls={`adapt-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+            <strong>{f.need}</strong><span>{f.tab}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="desk">
+      <article class="old">
+        <p class="old-label">{adapt.beforeLabel}</p>
+        <p class="old-title">{adapt.sheet.title}</p>
+        {adapt.sheet.text.map((p) => <p>{p}</p>)}
+      </article>
+
+      <div class="papers">
+        <span class="leaf" aria-hidden="true"></span>
+        <div class="paper guide is-on" role="tabpanel" id="adapt-panel-0" aria-labelledby="adapt-tab-0" tabindex="0">
+          <p class="kind">{guide.tab}</p>
+          <h4>{guide.title}</h4>
+          <p class="excerpt">{guide.excerpt.map((w, i) => i % 2 ? <Fragment><mark>{w}</mark>{' '}</Fragment> : <Fragment>{w}{' '}</Fragment>)}</p>
+          <dl>
+            {guide.items.map((g) => <div><dt>{g.when}</dt><dd>{g.text}</dd></div>)}
+          </dl>
+        </div>
+
+        <div class="paper card" role="tabpanel" id="adapt-panel-1" aria-labelledby="adapt-tab-1" tabindex="0">
+          <p class="kind">{card.tab}</p>
+          <h4>{card.title}</h4>
+          <svg class="scale" viewBox="0 0 440 190" role="img" aria-label="2x + 3 = 11">
+            <defs>
+              <linearGradient id="ad-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a56a" /><stop offset="1" stop-color="#b8662f" /></linearGradient>
+              <linearGradient id="ad-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffab63" /><stop offset="1" stop-color="#dd6716" /></linearGradient>
+              <linearGradient id="ad-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db9f0" /><stop offset="1" stop-color="#3577bd" /></linearGradient>
+            </defs>
+            <ellipse cx="220" cy="180" rx="92" ry="8" fill="#1b3a52" opacity=".12" />
+            <rect x="211" y="62" width="18" height="108" rx="9" fill="url(#ad-wood)" />
+            <rect x="162" y="160" width="116" height="18" rx="9" fill="url(#ad-wood)" />
+            <g class="beam">
+              <rect x="60" y="100" width="320" height="14" rx="7" fill="url(#ad-wood)" />
+              <rect x="34" y="88" width="132" height="14" rx="7" fill="#8a4a20" />
+              <rect x="274" y="88" width="132" height="14" rx="7" fill="#8a4a20" />
+              <rect x="46" y="38" width="54" height="50" rx="14" fill="url(#ad-a)" /><text x="73" y="71">2x</text>
+              <rect x="106" y="46" width="48" height="42" rx="14" fill="url(#ad-b)" /><text x="130" y="76">+3</text>
+              <rect x="308" y="38" width="64" height="50" rx="14" fill="url(#ad-a)" /><text x="340" y="71">11</text>
+            </g>
+            <circle cx="220" cy="107" r="13" fill="#8a4a20" />
+          </svg>
+          <p class="rule">{card.rule}</p>
+          <p class="eq"><span>2x + 3 = 11</span> <i>{card.step1}</i> <span>2x = 8</span> <i>{card.step2}</i> <strong>x = 4</strong></p>
+        </div>
+
+        <div class="paper map" role="tabpanel" id="adapt-panel-2" aria-labelledby="adapt-tab-2" tabindex="0">
+          <p class="kind">{map.tab}</p>
+          <h4>{map.title}</h4>
+          <div class="road">
+            <svg viewBox="0 0 440 280" aria-hidden="true" preserveAspectRatio="none">
+              <path class="road-base" d="M70 62 C 190 62, 250 62, 340 70 S 420 170, 300 176 S 70 180, 105 235" />
+              <path class="road-dash" d="M70 62 C 190 62, 250 62, 340 70 S 420 170, 300 176 S 70 180, 105 235" />
+            </svg>
+            <ol>
+              {map.nodes.map((n, i) => <li class={`s${i}`}><strong>{n.value}</strong><span>{n.label}</span></li>)}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="fine">{adapt.control} {adapt.caption}</p>
+</div>
+
+<style>
+  .adapt { position: relative; margin-top: calc(var(--space-block) + 40px); padding-top: 96px; }
+  /* Foxy parado sobre el borde del tablero */
+  .foxy { position: absolute; z-index: 1; top: 0; right: 7%; width: 124px; height: auto; }
+  .board {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 5vw;
+    padding: 52px 56px 56px;
+    border-radius: 40px;
+    color: #fff;
+    background:
+      radial-gradient(60% 80% at 74% 46%, rgb(255 196 130 / .26), transparent 72%),
+      linear-gradient(155deg, #1f4460 0%, #15304a 100%);
+    box-shadow: 0 50px 80px -56px rgb(15 42 71 / .9);
+  }
+  .adapt:not([data-ready]) .board { align-items: start; } /* sin JS las tres hojas van apiladas: el texto queda arriba */
+  .title { margin: 0; font-size: clamp(2.1rem, 3.6vw, 3.2rem); line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
+  .lead { margin: 14px 0 0; max-width: 42ch; font-size: var(--fs-lead); color: #d3e0ea; }
+
+  .needs { display: none; gap: 8px; margin-top: 26px; }
+  [data-ready] .needs { display: grid; }
+  .needs button {
+    display: grid; gap: 1px;
+    min-height: 62px; padding: 9px 20px;
+    border: 0; border-radius: 18px;
+    background: rgb(255 255 255 / .09); color: #fff;
+    text-align: left; cursor: pointer;
+    transition: background .2s ease, color .2s ease;
+  }
+  .needs strong { font-size: 1.05rem; font-weight: 800; line-height: 1.3; }
+  .needs span { font-size: .9rem; color: #c3d4e1; }
+  .needs button:hover { background: rgb(255 255 255 / .17); }
+  .needs button[aria-selected='true'] { background: #fff1e2; color: var(--ink); }
+  .needs button[aria-selected='true'] span { color: var(--accent); font-weight: 700; }
+  .needs button:focus-visible { outline-color: #ffc27a; border-radius: 18px; }
+
+  /* ---------- Hojas ---------- */
+  .desk { position: relative; padding: 34px 0 0 118px; }
+  .old {
+    position: absolute; left: 0; top: 0;
+    width: 300px; padding: 20px 22px;
+    background: #e9edf2; color: #56606e;
+    font-size: .8rem; line-height: 1.5;
+    border-radius: 4px;
+    box-shadow: 0 24px 34px -20px rgb(0 0 0 / .6);
+    rotate: -5deg;
+  }
+  .old p { margin: 0 0 8px; }
+  .old .old-label { margin: -34px 0 14px -8px; width: max-content; padding: 3px 12px; border-radius: 999px; background: #15304a; color: #fff; font-size: .85rem; font-weight: 800; box-shadow: 0 0 0 1px rgb(255 255 255 / .3); }
+  .old .old-title { font-weight: 800; color: #3a4452; }
+
+  .papers { position: relative; display: grid; gap: 20px; }
+  .leaf { display: none; }
+  [data-ready] .leaf { display: block; position: absolute; inset: 0; border-radius: 22px; background: #f3dcc0; rotate: 2.6deg; }
+  .paper { position: relative; padding: 26px 30px 28px; border-radius: 22px; background: #fffdf8; color: var(--ink); box-shadow: 0 30px 44px -26px rgb(0 0 0 / .65); }
+  /* Comparten celda: el alto no salta al elegir otra */
+  [data-ready] .papers { gap: 0; }
+  [data-ready] .paper { grid-area: 1 / 1; visibility: hidden; }
+  [data-ready] .paper.is-on { visibility: visible; animation: deal .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes deal { from { translate: 46px 14px; rotate: 5deg; opacity: 0; } }
+  .paper:focus-visible { outline-color: #ffc27a; border-radius: 22px; }
+  .kind { margin: 0; font-weight: 800; font-size: .95rem; color: var(--accent); }
+  .paper h4 { margin: 2px 0 16px; font-family: var(--font-display); font-weight: 700; font-size: 1.65rem; line-height: 1.15; letter-spacing: -.025em; }
+
+  /* Guía: el texto corto y marcado, y las preguntas */
+  .excerpt { margin: 0 0 18px; font-size: 1.12rem; line-height: 1.6; }
+  .excerpt mark { padding: 1px 6px; border-radius: 6px; background: #ffd98a; color: inherit; font-weight: 800; }
+  .excerpt mark:last-of-type { background: #bfe0fb; }
+  .guide dl { display: grid; gap: 10px; margin: 0; }
+  .guide dl div { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; background: #fff1e2; }
+  .guide dl div:nth-child(2) { background: #e6f0f8; }
+  .guide dl div:nth-child(3) { background: #e3f4e8; }
+  .guide dt { font-weight: 800; }
+  .guide dd { margin: 0; line-height: 1.4; }
+
+  /* Ficha: la balanza */
+  .scale { display: block; width: min(100%, 400px); height: auto; margin: -8px auto 8px; overflow: visible; }
+  .scale text { fill: #fff; font-family: var(--font-display); font-weight: 700; font-size: 25px; text-anchor: middle; }
+  .beam { transform-origin: 220px 107px; }
+  [data-ready] .is-on .beam { animation: settle 1.5s cubic-bezier(.3,.1,.3,1); }
+  @keyframes settle { 0% { transform: rotate(-7deg); } 35% { transform: rotate(4deg); } 65% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+  .rule { margin: 0 0 12px; text-align: center; font-size: 1.08rem; }
+  .eq { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; white-space: nowrap; }
+  .eq i { font-family: var(--font-sans); font-style: normal; font-size: .9rem; color: var(--ink-soft); }
+  .eq strong { padding: 2px 12px; border-radius: 12px; background: #ffe3c8; color: #8a330a; }
+
+  /* Esquema: un sendero con cuatro paradas */
+  .road { position: relative; height: 290px; }
+  .road svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .road path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .road-base { stroke: #f2d3ae; stroke-width: 22; }
+  .road-dash { stroke: #fff; stroke-width: 3; stroke-dasharray: 9 12; }
+  .road ol { list-style: none; margin: 0; padding: 0; }
+  .road li { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 3px; text-align: center; white-space: nowrap; }
+  .road strong { padding: 9px 16px; border-radius: 16px; color: #fff; font-family: var(--font-display); font-size: 1.12rem; line-height: 1.2; background: linear-gradient(180deg, var(--a), var(--b)); box-shadow: inset 0 -4px 7px rgb(0 0 0 / .14), inset 0 3px 5px rgb(255 255 255 / .3), 0 12px 14px -10px rgb(15 42 71 / .8); }
+  .road span { padding: 1px 9px; border-radius: 999px; background: #fffdf8; font-weight: 800; font-size: .9rem; }
+  .s0 { left: 20%; top: 24%; --a: #cf6a22; --b: #a94a0c; }
+  .s1 { left: 77%; top: 27%; --a: #3f7fc0; --b: #285c93; }
+  .s2 { left: 60%; top: 62%; --a: #7a62cf; --b: #57429f; }
+  .s3 { left: 24%; top: 84%; --a: #328249; --b: #216b37; }
+
+  .fine { margin: 18px 0 0; max-width: 92ch; font-size: .95rem; color: var(--ink-soft); }
+
+  @media (max-width: 1180px) {
+    .board { padding: 44px 36px; gap: 36px; }
+    .desk { padding-left: 60px; }
+  }
+  /* Notebooks: el tablero entero tiene que entrar en pantalla */
+  @media (min-width: 981px) and (max-height: 780px) {
+    .adapt { padding-top: 74px; }
+    .foxy { width: 96px; }
+    .board { padding-block: 32px 36px; }
+    .title { font-size: 2.35rem; }
+    .lead { margin-top: 10px; }
+    .needs { margin-top: 18px; }
+    .paper { padding: 20px 28px 22px; }
+    .paper h4 { margin-bottom: 10px; font-size: 1.5rem; }
+    .excerpt { margin-bottom: 12px; font-size: 1.05rem; }
+    .guide dl { gap: 8px; }
+    .guide dl div { padding-block: 9px; }
+    .scale { width: 340px; }
+    .road { height: 260px; }
+  }
+  @media (max-width: 980px) {
+    .board { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .desk { width: 100%; max-width: 620px; margin-inline: auto; padding: 96px 0 0; }
+    .old { left: 4%; width: 78%; max-height: 220px; overflow: visible; }
+    .old p:nth-of-type(n + 4) { display: none; }
+  }
+  @media (max-width: 620px) {
+    .adapt { padding-top: 84px; }
+    .foxy { width: 110px; }
+    .board { padding: 34px 18px 26px; border-radius: 30px; }
+    .paper { padding: 22px 18px; }
+    [data-ready] .paper:not(.is-on) { display: none; }
+    .guide dl div { grid-template-columns: 1fr; gap: 0; }
+    .eq { flex-direction: column; gap: 2px; }
+    .road strong { padding: 8px 11px; font-size: 1rem; }
+    .s1 { left: 76%; } .s3 { left: 30%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-ready] .paper.is-on, [data-ready] .is-on .beam { animation: none; }
+    .needs button { transition: none; }
+  }
+</style>
+
+<script>
+  import { initAdapt } from '../scripts/adapt';
+  initAdapt();
+</script>

@@ -1,0 +1,394 @@
+---
+/*
+  Demo de «Conectar ideas» (Mi estudio): el pedido se escribe, Foxy prepara y el esquema se dibuja.
+  Después el visitante explora: cada concepto y cada flecha es un botón que muestra su explicación,
+  igual que el lector de esquemas del producto (formato foxy-diagram: nodos, flechas con etiqueta,
+  explicación de cada elemento y pregunta de repaso opcional).
+
+  Sin JS o con movimiento reducido se ve el estado final (data-state="done") con las flechas
+  aproximadas en SVG; schema-demo.ts las recalcula en píxeles con puntas de flecha.
+*/
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { demo } = t(lang).solution;
+const d = demo.diagram;
+
+// Posición del centro de cada concepto, en % del lienzo. Escritorio (1000×620) y móvil (360×800).
+const pos: Record<string, { x: number; y: number; mx: number; my: number }> = {
+  ecuacion:     { x: 12, y: 16, mx: 50, my: 8 },
+  incognita:    { x: 34, y: 53, mx: 20, my: 29 },
+  igualdad:     { x: 46, y: 15, mx: 80, my: 29 },
+  inversas:     { x: 84, y: 17, mx: 62, my: 50 },
+  despejar:     { x: 84, y: 82, mx: 78, my: 71 },
+  solucion:     { x: 50, y: 82, mx: 22, my: 71 },
+  verificacion: { x: 14, y: 82, mx: 30, my: 92 },
+};
+// Medallón de cada concepto: un color y un dibujo o símbolo que lo representa
+const medal: Record<string, { tone: string; glyph?: string; path?: string }> = {
+  ecuacion:     { tone: 'orange', glyph: '2x+3' },
+  incognita:    { tone: 'blue', glyph: '?' },
+  igualdad:     { tone: 'teal', path: 'M12 4v16 M8 20h8 M4 7h16 M4 7l-2.5 6h5z M20 7l-2.5 6h5z' },
+  inversas:     { tone: 'violet', path: 'M4 8h13 M13.5 4.5 17 8l-3.5 3.5 M20 16H7 M10.5 12.5 7 16l3.5 3.5' },
+  despejar:     { tone: 'rose', glyph: 'x' },
+  solucion:     { tone: 'green', glyph: '4' },
+  verificacion: { tone: 'green', path: 'M5 12.5l4.5 4.5L19 7.5' },
+};
+const first = d.nodes[0];
+---
+<div class="demo" data-demo data-state="done">
+  <header class="demo-head">
+    <p class="eyebrow">{demo.eyebrow}</p>
+    <h3 class="demo-title">{demo.title.before} <em>{demo.title.accent}</em></h3>
+    <p class="demo-lead">{demo.lead}</p>
+  </header>
+
+  <div class="demo-grid">
+    <!-- Conversación en Mi estudio -->
+    <div class="chat">
+      <div class="chat-top">
+        <img src={url('/brand/foxy-mark-clay-96.webp')} alt="" width="96" height="96" />
+        <strong>{demo.folder}</strong>
+      </div>
+      <div class="chat-flow">
+        <p class="bubble-me" data-me>
+          <span class="tool-chip">{demo.tool}</span>
+          {demo.prompt}
+        </p>
+        <div class="foxy-card is-preparing" aria-hidden="true">
+          <span class="spinner"></span>{demo.preparing}
+        </div>
+        <div class="foxy-card is-ready">
+          <span class="ready-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z M3 13l9 5 9-5" /></svg>
+          </span>
+          <span><strong>{demo.ready}</strong><small>{demo.stats}</small></span>
+          <span class="open-btn" aria-hidden="true">{demo.open}</span>
+        </div>
+      </div>
+      <img class="chat-foxy" src={url('/foxy/foxy-libros-411.webp')} alt="" width="411" height="560" loading="lazy" decoding="async" />
+      <div class="composer" aria-hidden="true">
+        <span class="tool-chip">{demo.tool}</span>
+        <span class="typed" data-typed></span><span class="caret"></span>
+        <span class="send">{demo.send}</span>
+      </div>
+      <button class="replay" type="button" data-replay>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4" /></svg>
+        {demo.replay}
+      </button>
+    </div>
+
+    <!-- Lector del esquema -->
+    <div class="reader">
+      <div class="reader-head">
+        <p class="reader-title">{d.title}</p>
+        <p class="reader-desc">{d.description}</p>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="canvas" data-canvas>
+          <svg class="edges" data-edges aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+                <path class="tip" d="M0 0 10 5 0 10z" fill="#7f97b2" />
+              </marker>
+              <marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse">
+                <path class="tip" d="M0 0 10 5 0 10z" fill="#f07a2b" />
+              </marker>
+            </defs>
+            <!-- Aproximación sin JS: de centro a centro (en escritorio) -->
+            {d.edges.map((e) => (
+              <line class="fallback" x1={pos[e.from].x} y1={pos[e.from].y} x2={pos[e.to].x} y2={pos[e.to].y} />
+            ))}
+          </svg>
+
+          {d.nodes.map((n, i) => (
+            <button
+              type="button"
+              class={`node ${i === 0 ? 'is-selected' : ''}`}
+              style={`--x:${pos[n.id].x}; --y:${pos[n.id].y}; --mx:${pos[n.id].mx}; --my:${pos[n.id].my}; --i:${i}`}
+              data-node={n.id}
+              data-kind={demo.conceptLabel}
+              data-title={n.label}
+              data-text={n.explanation}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              <span class={`medal ${medal[n.id].tone}`} data-medal aria-hidden="true">
+                {medal[n.id].path ? <svg viewBox="0 0 24 24"><path d={medal[n.id].path} /></svg> : medal[n.id].glyph}
+              </span>
+              <span class="node-name">{n.label}</span>
+            </button>
+          ))}
+
+          {d.edges.map((e, i) => {
+            const from = d.nodes.find((n) => n.id === e.from)!;
+            const to = d.nodes.find((n) => n.id === e.to)!;
+            const mx = (pos[e.from].x + pos[e.to].x) / 2;
+            const my = (pos[e.from].y + pos[e.to].y) / 2;
+            return (
+              <button
+                type="button"
+                class="edge-label"
+                style={`--x:${mx}; --y:${my}; --i:${i}`}
+                data-edge={i}
+                data-from={e.from}
+                data-to={e.to}
+                data-kind={demo.relationLabel}
+                data-title={`${from.label} → ${e.label} → ${to.label}`}
+                data-text={e.explanation}
+                aria-pressed="false"
+                aria-label={`${demo.relationLabel}: ${from.label} ${e.label} ${to.label}`}
+              >{e.label}</button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="info" aria-live="polite" data-info>
+        <span class="info-medals" data-info-medals aria-hidden="true"><span class={`medal ${medal[first.id].tone}`}>{medal[first.id].glyph}</span></span>
+        <div>
+          <span class="info-kind" data-info-kind>{demo.conceptLabel}</span>
+          <p class="info-title" data-info-title>{first.label}</p>
+          <p class="info-text" data-info-text>{first.explanation}</p>
+        </div>
+        <span class="tap-hint" aria-hidden="true">{demo.hintTap}</span>
+      </div>
+
+      <div class="challenge">
+        <p class="ch-label">{demo.challengeLabel}</p>
+        <p class="ch-q">{d.challenge.question}</p>
+        <button type="button" class="ch-btn" aria-expanded="false" aria-controls={`ch-answer-${lang}`} data-answer-toggle data-show={demo.reveal} data-hide={demo.hide}>{demo.reveal}</button>
+        <p class="ch-a" id={`ch-answer-${lang}`} hidden>{d.challenge.answer}</p>
+      </div>
+    </div>
+  </div>
+  <p class="demo-caption">{demo.caption}</p>
+</div>
+
+<style>
+  .demo { margin-top: var(--space-block); }
+  .demo-head { max-width: 760px; margin-bottom: 36px; }
+  .eyebrow { margin: 0 0 12px; font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .demo-title { margin: 0; font-size: var(--fs-h3); line-height: 1.06; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  .demo-title em { font-style: normal; color: var(--accent); }
+  .demo-lead { margin: 14px 0 0; max-width: 58ch; font-size: var(--fs-lead); line-height: 1.6; color: var(--ink-soft); }
+
+  .demo-grid {
+    display: grid; gap: 20px;
+    padding: 18px;
+    border-radius: 32px;
+    background: rgb(255 255 255 / .55);
+    border: 1px solid rgb(255 255 255 / .8);
+    box-shadow: 0 40px 80px -50px rgb(15 42 71 / .45);
+  }
+  @media (min-width: 1000px) { .demo-grid { grid-template-columns: 300px minmax(0, 1fr); padding: 22px; } }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Chat ---------- */
+  .chat { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: #fff; min-height: 100%; }
+  .chat-top { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #edf0f5; }
+  .chat-top img { width: 34px; height: 34px; border-radius: 50%; background: #fff1e4; }
+  .chat-flow { display: grid; gap: 10px; align-content: start; flex: 1; }
+  .tool-chip { display: inline-block; margin: 0 6px 6px 0; padding: 2px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-ink); font-size: .72rem; font-weight: 800; }
+  .bubble-me { justify-self: end; max-width: 92%; margin: 0; padding: 12px 14px; border-radius: 18px 18px 6px 18px; background: var(--ink); color: #fff; font-size: .92rem; line-height: 1.45; }
+  .bubble-me .tool-chip { background: rgb(255 255 255 / .16); color: #c8f0d5; }
+  .foxy-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: #fff4e8; border: 1px solid #f7dcc0; font-size: .9rem; }
+  .foxy-card strong { display: block; }
+  .foxy-card small { color: #83552a; font-weight: 700; }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #f7c79a; border-top-color: var(--accent-bright); animation: spin .8s linear infinite; }
+  @keyframes spin { to { rotate: 360deg; } }
+  .ready-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--ok-bg); color: var(--ok-ink); flex: none; }
+  .is-ready > span:nth-child(2) { flex: 1; min-width: 140px; }
+  .open-btn { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+  .chat-foxy { display: none; }
+  @media (min-width: 1000px) { .chat-foxy { display: block; width: 168px; height: auto; margin: 0 auto 4px; } }
+  .composer { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; padding: 10px 12px; border-radius: 16px; border: 1.5px solid #dfe4ec; font-size: .88rem; color: var(--ink-soft); min-height: 52px; }
+  .typed { white-space: pre-wrap; }
+  .caret { width: 2px; height: 1.1em; margin-left: 1px; background: var(--accent-bright); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .send { margin-left: auto; margin-top: 6px; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .76rem; font-weight: 800; }
+  .replay {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 8px 14px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--ink-soft);
+    font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer;
+  }
+  .replay:hover { background: #f1f4f8; color: var(--ink); }
+  .replay:focus-visible, .node:focus-visible, .edge-label:focus-visible, .ch-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+  /* Estados del recorrido (los cambia schema-demo.ts) */
+  .demo:not([data-state='done']) .replay { visibility: hidden; }
+  .demo[data-state='idle'] :is(.bubble-me, .foxy-card),
+  .demo[data-state='typing'] :is(.bubble-me, .foxy-card),
+  .demo[data-state='preparing'] .foxy-card.is-ready,
+  .demo:is([data-state='drawing'], [data-state='done']) .foxy-card.is-preparing { display: none; }
+  .demo:is([data-state='preparing'], [data-state='drawing'], [data-state='done']) .composer :is(.typed, .caret) { display: none; }
+  .demo:not([data-state='typing']) .caret { display: none; }
+  .bubble-me, .foxy-card { animation: pop .4s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop { from { opacity: 0; translate: 0 10px; } }
+
+  /* ---------- Lector ---------- */
+  .reader { display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: #fff; min-width: 0; }
+  .reader-title { margin: 0; font-weight: 800; font-size: 1.15rem; color: var(--ink); }
+  .reader-desc { margin: 4px 0 0; font-size: .9rem; color: var(--ink-muted); }
+  /* El esquema vive en un paisaje: cielo claro y dos lomas, como el resto del recorrido */
+  .canvas-wrap {
+    container-type: inline-size; padding: 10px;
+    border-radius: 22px;
+    background:
+      radial-gradient(75% 34% at 18% 104%, #b9dba4 0 98%, transparent 100%),
+      radial-gradient(85% 42% at 84% 108%, #cde7b8 0 98%, transparent 100%),
+      radial-gradient(30% 34% at 88% 6%, rgb(255 226 170 / .9), transparent),
+      linear-gradient(180deg, #cfe6fb 0%, #eaf5ff 48%, #fff4e2 82%);
+  }
+  .canvas { position: relative; aspect-ratio: 1000 / 620; }
+  .edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .edges .tip { stroke: none; }
+  .edges line.fallback { stroke: #c4d1e1; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .edges :global(.edge) { fill: none; stroke: #7f97b2; stroke-width: 3; stroke-linecap: round; marker-end: url(#arrow); transition: stroke .2s ease, stroke-dashoffset .6s ease calc(var(--i) * 180ms + 900ms); }
+  .edges :global(.edge.is-on) { stroke: var(--accent-bright); stroke-width: 4; marker-end: url(#arrow-on); }
+  /* Puntos que recorren las flechas del concepto elegido: muestran hacia dónde se lee */
+  .edges :global(.flow) { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: .001 .199; opacity: 0; }
+  .demo[data-state='done'] .edges :global(.flow.is-on) { opacity: 1; animation: flow 1.6s linear infinite; }
+  @keyframes flow { from { stroke-dashoffset: .2; } to { stroke-dashoffset: 0; } }
+
+  .node {
+    position: absolute;
+    left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
+    translate: -50% -50%;
+    z-index: 2;
+    display: grid; justify-items: center; gap: 6px;
+    padding: 0; border: 0; background: none;
+    color: var(--ink);
+    font: inherit; font-weight: 800; font-size: .95rem; white-space: nowrap;
+    cursor: pointer;
+    transition: transform .2s ease, opacity .35s ease, scale .45s cubic-bezier(.3,1.5,.5,1);
+  }
+  .node:hover { transform: translateY(-3px); }
+  .node:focus-visible { border-radius: 18px; }
+  .node-name { padding: 4px 13px; border-radius: 999px; background: #fff; box-shadow: 0 8px 14px -10px rgb(15 42 71 / .7); }
+  /* Medallones con volumen, en el mismo lenguaje de arcilla que el resto del sitio */
+  .medal {
+    display: grid; place-items: center;
+    width: var(--m, 74px); height: var(--m, 74px);
+    border-radius: 50%;
+    color: #fff;
+    font-family: var(--font-display); font-weight: 700; font-size: calc(var(--m, 74px) * .46); line-height: 1; letter-spacing: -.03em;
+    background: radial-gradient(circle at 32% 26%, var(--c1), var(--c2) 58%, var(--c3));
+    box-shadow: inset 0 -7px 12px rgb(0 0 0 / .16), inset 0 6px 10px rgb(255 255 255 / .38), 0 16px 18px -12px rgb(15 42 71 / .75);
+    transition: box-shadow .2s ease;
+  }
+  .medal.orange { --c1: #ffb06a; --c2: #e8731c; --c3: #b8520f; font-size: calc(var(--m, 74px) * .27); }
+  .medal.blue { --c1: #8cc4f5; --c2: #3f86d0; --c3: #24578f; }
+  .medal.teal { --c1: #7fd6cf; --c2: #2b978f; --c3: #176760; }
+  .medal.violet { --c1: #c0aef5; --c2: #7a62cf; --c3: #4d3a98; }
+  .medal.rose { --c1: #ffa79a; --c2: #d95b4d; --c3: #9d342a; }
+  .medal.green { --c1: #97dba0; --c2: #3b9a55; --c3: #216b37; }
+  .medal svg { width: 52%; height: 52%; stroke-width: 2.2; }
+  .node.is-selected .medal { box-shadow: inset 0 -7px 12px rgb(0 0 0 / .16), inset 0 6px 10px rgb(255 255 255 / .38), 0 0 0 5px #fff, 0 0 0 9px var(--accent-bright); }
+  .node.is-selected .node-name { margin-top: 5px; margin-bottom: -5px; background: var(--ink); color: #fff; }
+  /* Tablet: medallones más chicos y lienzo más alto, para que se vean las flechas entre los carteles */
+  @container (max-width: 800px) {
+    .canvas { aspect-ratio: 1000 / 860; }
+    .medal { --m: 58px; }
+    .node { font-size: .84rem; gap: 4px; }
+    .node-name { padding: 3px 10px; }
+    .edge-label { padding-inline: 7px; font-size: .74rem; }
+  }
+  /* En el celular los conceptos y flechas se ven chicos: amplío la zona que se puede tocar sin agrandarlos */
+  .node::after, .edge-label::after { content: ''; position: absolute; inset: -10px -4px; }
+  .edge-label::after { inset: -14px -6px; }
+  .edge-label {
+    position: absolute;
+    left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
+    translate: -50% -50%;
+    z-index: 3;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.5px solid #b9c8db;
+    background: #fff;
+    color: #405672;
+    font: inherit; font-weight: 700; font-size: .8rem; white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease, color .2s ease, opacity .35s ease;
+  }
+  .edge-label:hover { border-color: #f7b47c; color: var(--accent); }
+  .edge-label.is-linked { border-color: var(--accent-bright); }
+  .edge-label.is-selected { border-color: var(--accent-bright); background: #fff4e8; color: var(--accent); }
+
+  /* Dibujo progresivo: conceptos primero, después flechas y etiquetas */
+  .demo:is([data-state='idle'], [data-state='typing'], [data-state='preparing']) :is(.node, .edge-label) { opacity: 0; scale: .7; pointer-events: none; }
+  .demo:is([data-state='idle'], [data-state='typing'], [data-state='preparing']) .edges :global(.edge) { stroke-dashoffset: 1; }
+  /* Antes de dibujar se ve la silueta de los conceptos, sin puntas de flecha sueltas */
+  .demo:is([data-state='idle'], [data-state='typing'], [data-state='preparing']) .node { opacity: .3; scale: .94; }
+  .demo:is([data-state='idle'], [data-state='typing'], [data-state='preparing']) .edges :global(.edge) { marker-end: none; }
+  /* Cada punta aparece recién cuando su línea llega al concepto */
+  .demo[data-state='drawing'] .edges :global(.edge) { animation: tip-in .01s linear calc(var(--i) * 180ms + 1350ms) backwards; }
+  @keyframes tip-in { from { marker-end: none; } }
+  .demo[data-state='drawing'] .node { transition-delay: calc(var(--i) * 110ms); }
+  .demo[data-state='drawing'] .edge-label { transition-delay: calc(var(--i) * 180ms + 1300ms); }
+  .demo:is([data-state='idle'], [data-state='typing'], [data-state='preparing']) :is(.info, .challenge) { opacity: .35; }
+  .info, .challenge { transition: opacity .4s ease .3s; }
+
+  .info-medals { display: flex; flex: none; --m: 58px; }
+  .info-medals :global(.medal + .medal) { margin-left: -14px; }
+  .info { position: relative; display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 16px; background: #fff4e8; border: 1px solid #f7dcc0; min-height: 104px; }
+  .info-kind { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .info-title { margin: 4px 0 4px; font-weight: 800; color: var(--ink); }
+  .info-text { margin: 0; line-height: 1.5; color: var(--ink-soft); }
+  .tap-hint { position: absolute; right: 14px; top: 12px; font-size: .75rem; font-weight: 700; color: #83552a; }
+
+  .challenge { display: grid; gap: 6px; padding: 14px 16px; border-radius: 16px; border: 1.5px dashed #c9d8ea; }
+  .ch-label { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #1f5878; }
+  .ch-q { margin: 0; font-weight: 700; color: var(--ink); }
+  .ch-btn { justify-self: start; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #1f5878; background: #fff; color: #1f5878; font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
+  .ch-btn:hover { background: #e3eefa; }
+  .ch-a { margin: 0; padding: 10px 12px; border-radius: 12px; background: #e3eefa; color: #1f3f5a; }
+
+  .demo-caption { margin: 14px 0 0; text-align: center; font-size: .8rem; color: var(--ink-muted); }
+
+  /* ---------- Esquema angosto: se reacomoda en vertical ----------
+     Depende del ancho del propio esquema, no de la pantalla: en tablet y en
+     desktop chico (columna derecha) la fila horizontal no entra sin que las
+     etiquetas pisen los nodos. */
+  @container (max-width: 660px) {
+    .canvas { aspect-ratio: 360 / 800; }
+    .medal { --m: 56px; }
+    .node, .edge-label { left: calc(var(--mx, var(--x)) * 1%); top: calc(var(--my, var(--y)) * 1%); }
+    .node { font-size: .84rem; gap: 4px; }
+    .edge-label { font-size: .72rem; padding: 2px 8px; }
+    .edges line.fallback { display: none; }
+  }
+
+  @media (max-width: 699px) {
+    .demo-grid { padding: 10px; border-radius: 24px; }
+    .tap-hint { display: none; }
+    .info { align-items: flex-start; gap: 14px; padding: 16px; }
+    .info-medals { --m: 46px; }
+  }
+
+  /* Celulares chicos: menos relleno anidado para que el esquema tenga ancho útil */
+  @media (max-width: 420px) {
+    .demo-grid { padding: 6px; }
+    .reader { padding: 12px; }
+    .canvas-wrap { padding: 4px; }
+    .node { font-size: .78rem; }
+    .node-name { padding: 3px 9px; }
+    .medal { --m: 50px; }
+    .edge-label { font-size: .66rem; padding: 1px 6px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .node, .edge-label, .info, .challenge, .bubble-me, .foxy-card { transition: none !important; animation: none !important; }
+    .edges :global(.edge) { transition: none !important; }
+    .spinner, .caret { animation: none; }
+    .edges :global(.flow) { display: none; }
+  }
+</style>
+
+<script>
+  import { initSchemaDemo } from '../scripts/schema-demo';
+  initSchemaDemo();
+</script>

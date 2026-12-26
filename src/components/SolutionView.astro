@@ -1,0 +1,164 @@
+---
+/*
+  Vista ilustrativa de un paso de «La solución» (no es una captura real).
+  Cada vista resume un recorrido que existe en el prototipo de FoxMind:
+  plan → crear aula con extracción de unidades;
+  practice → chat de Mi estudio; support → semáforo de acompañamiento y corrección asistida.
+  Las micro-animaciones internas arrancan cuando la vista recibe la clase .is-active.
+*/
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang; kind: 'plan' | 'practice' | 'support'; class?: string; hidden?: boolean }
+const { lang, kind, class: cls = '', hidden = false } = Astro.props;
+const { views } = t(lang).solution;
+
+const icon: Record<string, string> = {
+  file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  spark: 'M12 3v5 M12 16v5 M3 12h5 M16 12h5',
+  lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+};
+---
+<div class={`view view-${kind} ${cls}`} data-view={kind} aria-hidden={hidden ? 'true' : undefined}>
+  <div class="win">
+    <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    {kind === 'plan' && (
+      <div class="win-body plan">
+        <div class="row-head">
+          <strong>{views.plan.title}</strong>
+          <span class="pill">{views.plan.progress}</span>
+        </div>
+        <div class="file">
+          <svg viewBox="0 0 24 24"><path d={icon.file} /></svg>
+          <span>{views.plan.file}</span>
+          <span class="ok"><svg viewBox="0 0 24 24"><path d={icon.check} /></svg>{views.plan.fileOk}</span>
+        </div>
+        <p class="found"><img src={url('/brand/foxy-mark-clay-96.webp')} alt="" width="96" height="96" />{views.plan.found}</p>
+        <ul class="units">
+          {views.plan.units.map((u, i) => (
+            <li style={`--i:${i}`}><span class="dot"></span>{u.name}<em>{u.topics} {views.plan.topicsLabel}</em></li>
+          ))}
+        </ul>
+        <div class="foot">
+          <span class="note"><svg viewBox="0 0 24 24"><path d={icon.lock} /></svg>{views.plan.note}</span>
+          <span class="btn-mini">{views.plan.action}</span>
+        </div>
+      </div>
+    )}
+
+    {kind === 'practice' && (
+      <div class="win-body practice">
+        <div class="chat-head">
+          <img src={url('/brand/foxy-mark-clay-96.webp')} alt="" width="96" height="96" />
+          <div><strong>{views.practice.name}</strong><span>{views.practice.status}</span></div>
+          <em>{views.practice.hint}</em>
+        </div>
+        <ol class="msgs">
+          {views.practice.msgs.map((m, i) => (
+            <li class={`msg from-${m.from}`} style={`--i:${i}`}>{m.text}</li>
+          ))}
+        </ol>
+      </div>
+    )}
+
+    {kind === 'support' && (
+      <div class="win-body support">
+        <p class="row-head"><strong>{views.support.title}</strong></p>
+        <ul class="rows">
+          {views.support.rows.map((r, i) => (
+            <li style={`--i:${i}`} class={`s-${r.s}`}>
+              <span class="light" aria-hidden="true"></span>
+              <span class="who">{r.name}<small>{r.detail}</small></span>
+              <span class="state">{views.support.status[r.s as 'high' | 'mid' | 'low']}</span>
+            </li>
+          ))}
+        </ul>
+        <div class="review" style="--i:3">
+          <p class="review-title">{views.support.review}</p>
+          <p class="sugg"><span><svg viewBox="0 0 24 24"><path d={icon.spark} /></svg>{views.support.suggestionLabel}</span>{views.support.suggestion}</p>
+          <div class="foot">
+            <span class="note">{views.support.note}</span>
+            <span class="acts"><span>{views.support.apply}</span></span>
+            <span class="btn-mini">{views.support.publish}</span>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+</div>
+
+<style>
+  .view { width: 100%; }
+  .win {
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 40px 70px -40px rgb(15 42 71 / .45), 0 0 0 1px rgb(32 44 61 / .06);
+    overflow: hidden;
+    color: var(--ink);
+  }
+  .win-bar { display: flex; gap: 6px; padding: 12px 16px; background: #f6f8fb; border-bottom: 1px solid #edf0f5; }
+  .win-bar i { width: 10px; height: 10px; border-radius: 50%; background: #dfe4ec; }
+  .win-bar i:first-child { background: #ffb4a0; }
+  .win-bar i:nth-child(2) { background: #ffd98a; }
+  .win-bar i:nth-child(3) { background: #b9e3b0; }
+  .win-body { padding: 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; font-size: .92em; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .row-head { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 1.05em; }
+  .pill { flex: none; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: #e3eefa; color: #1f5878; font-size: .78em; font-weight: 800; }
+  .btn-mini { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .86em; font-weight: 800; white-space: nowrap; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .note { display: inline-flex; align-items: center; gap: 6px; font-size: .8em; font-weight: 700; color: var(--ink-muted); }
+  .acts { display: inline-flex; gap: 6px; }
+  .acts span { padding: 6px 11px; border-radius: 999px; border: 1px solid #dfe4ec; font-size: .8em; font-weight: 800; color: var(--ink-soft); }
+
+  /* Micro-animación común: los ítems entran en cascada cuando la vista se activa */
+  .units li, .msg, .rows li, .review {
+    transition: opacity .45s ease, translate .45s cubic-bezier(.2,.8,.2,1);
+    transition-delay: calc(var(--i) * 140ms + 200ms);
+  }
+  :global(html.js-anim) .view:not(.is-active) :is(.units li, .msg, .rows li, .review) { opacity: 0; translate: 0 10px; }
+
+  /* Planificar: programa subido → unidades propuestas */
+  .file { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #f6f8fb; font-weight: 700; }
+  .file > svg { width: 20px; height: 20px; color: var(--info-ink); }
+  .file > span:not(.ok) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ok { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: .8em; color: var(--ok-ink); }
+  .found { margin: 2px 0 0; display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--accent); }
+  .found img { width: 26px; height: 26px; border-radius: 50%; background: #fff1e4; }
+  .units { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .units li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fdf6ee; border: 1px solid #f3e3cf; font-weight: 700; }
+  .units .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-bright); }
+  .units em { margin-left: auto; font-style: normal; font-size: .8em; color: #83552a; }
+
+  /* Practicar */
+  .chat-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #edf0f5; }
+  .chat-head img { width: 42px; height: 42px; border-radius: 50%; background: #fff1e4; }
+  .chat-head span { display: block; font-size: .8em; color: var(--ink-muted); }
+  .chat-head em { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #e3eefa; color: #1f5878; font-style: normal; font-size: .78em; font-weight: 800; }
+  .msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .msg { max-width: 82%; padding: 10px 14px; border-radius: 18px; line-height: 1.45; }
+  .from-me { justify-self: end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+  .from-foxy { justify-self: start; background: #fff4e8; border: 1px solid #f7dcc0; border-bottom-left-radius: 6px; }
+
+  /* Acompañar: semáforo → sugerencia privada → el docente publica */
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rows li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: #f8fafc; }
+  .light { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 4px rgb(0 0 0 / .04); }
+  .s-high .light { background: var(--err); } .s-mid .light { background: var(--warn); } .s-low .light { background: var(--ok); }
+  .who { font-weight: 700; display: grid; }
+  .who small { font-weight: 600; font-size: .8em; color: var(--ink-muted); }
+  .state { margin-left: auto; font-size: .76em; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .s-high .state { background: var(--err-bg); color: var(--err-ink); }
+  .s-mid .state { background: var(--warn-bg); color: var(--warn-ink); }
+  .s-low .state { background: var(--ok-bg); color: var(--ok-ink); }
+  .review { display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid #edf0f5; }
+  .review-title { margin: 0; font-weight: 800; }
+  .sugg { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff4e8; line-height: 1.45; }
+  .sugg span { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: .78em; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .units li, .msg, .rows li, .review { transition: none; }
+  }
+</style>

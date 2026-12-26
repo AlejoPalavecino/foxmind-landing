@@ -1,0 +1,342 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { hero } = t(lang);
+
+const words = (s: string) => s.split(' ');
+// Capas generadas con Nano Banana 2.1 (Google AI Studio, 4K) y recortadas con assets-src/scripts/key_layers.py
+const backLayers = ['sky', 'mountains', 'hills'];
+const widths = [1280, 1920, 2560, 3840];
+---
+<section class="hero" id="contenido" data-hero tabindex="-1">
+  <div class="scene">
+    {backLayers.map((name) => (
+      <img
+        class={`layer ${name === 'sky' ? '' : 'land'} ${name}`}
+        data-layer={name}
+        src={url(`/layers/hero/${name}-1920.webp`)}
+        srcset={widths.map((w) => `${url(`/layers/hero/${name}-${w}.webp`)} ${w}w`).join(', ')}
+        sizes="(orientation: portrait) 130vh, 110vw"
+        width="5504" height="3072"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        fetchpriority={name === 'sky' ? 'high' : 'auto'}
+      />
+    ))}
+    <!-- Loma del frente -->
+    <div class="layer land front-group" data-layer="front">
+      <img
+        class="front-img"
+        src={url('/layers/hero/front-1920.webp')}
+        srcset={widths.map((w) => `${url(`/layers/hero/front-${w}.webp`)} ${w}w`).join(', ')}
+        sizes="(orientation: portrait) 130vh, 110vw"
+        width="5504" height="3072"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+      />
+    </div>
+    <div class="haze" aria-hidden="true"></div>
+    <!-- Transición hacia «Cómo nació»: el día pasa a atardecer y luego a noche al hacer scroll -->
+    <div class="dusk" aria-hidden="true" data-dusk></div>
+    <div class="night" aria-hidden="true" data-night><div class="night-stars"></div></div>
+    <!-- Tablet/móvil: funde el pie del hero con «Cómo nació», que asoma apenas se empieza a bajar -->
+    <div class="foot-fade" aria-hidden="true" data-foot-fade></div>
+  </div>
+
+  <div class="hero-inner">
+    <div class="copy" data-copy>
+      <h1 class="title">
+        {words(hero.title.before).map((w, i, all) => <Fragment><span class="w"><span>{w}</span></span>{i < all.length - 1 ? ' ' : ''}</Fragment>)}{' '}
+        <em class="accent">
+          {words(hero.title.accent).map((w, i, all) => <Fragment><span class="w"><span>{w}</span></span>{i < all.length - 1 ? ' ' : ''}</Fragment>)}
+        </em>{' '}
+        {words(hero.title.after).map((w, i, all) => <Fragment><span class="w"><span>{w}</span></span>{i < all.length - 1 ? ' ' : ''}</Fragment>)}
+      </h1>
+      <p class="lead" data-reveal>{hero.lead}</p>
+      <div class="ctas" data-reveal>
+        <a class="btn btn-dark" href="#lista-de-espera" data-magnet>
+          {hero.ctaPrimary}
+        </a>
+        <a class="btn btn-light" href="#adaptar">{hero.ctaSecondary}</a>
+      </div>
+    </div>
+
+    <!-- El producto en uso: Foxy guía con preguntas (vista ilustrativa de Mi estudio) -->
+    <div class="product" data-product>
+      <div class="window" role="img" aria-label={hero.window.alt} data-reveal>
+        <div class="w-head">
+          <img src={url('/brand/foxy-mark-clay-96.webp')} alt="" width="96" height="96" />
+          <div><b>{hero.window.title}</b><span>{hero.window.subject}</span></div>
+        </div>
+        <div class="w-body">
+          <p class="source">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-8-2v14c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14" /></svg>
+            <span>{hero.window.source} <b>{hero.window.topic}</b></span>
+          </p>
+          {hero.window.msgs.map((m, i) => <p class={`msg from-${m.from} ${i > 1 ? 'extra' : ''}`}>{m.text}</p>)}
+        </div>
+      </div>
+      <div class="foxy" data-foxy>
+        <div class="foxy-shadow" aria-hidden="true"></div>
+        <div class="foxy-pop" data-foxy-pop>
+          <img
+            class="foxy-img"
+            src={url('/foxy/foxy-warm-640.webp')}
+            srcset={`${url('/foxy/foxy-warm-320.webp')} 320w, ${url('/foxy/foxy-warm-640.webp')} 640w`}
+            sizes="(max-width: 900px) 150px, 220px"
+            width="640" height="640"
+            alt={hero.foxyAlt}
+            fetchpriority="high"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <a class="scroll-hint" href="#historia" data-reveal>
+    <span class="mouse" aria-hidden="true"><span></span></span>
+    {hero.scrollHint}
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    container-type: size; /* habilita cqw/cqh para calcular la caja "cover" de las capas */
+    height: 100svh;
+    min-height: 640px;
+    max-height: 1100px;
+    overflow: clip;
+    isolation: isolate;
+    outline: none;
+  }
+
+  /* ---------- Escena 2.5D ---------- */
+  .scene { position: absolute; inset: 0; z-index: 0; }
+  .layer { position: absolute; will-change: transform; }
+  /* Velo claro detrás del texto: mejora el contraste sobre el azul profundo del cielo */
+  .haze {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 70% at 18% 42%, rgb(255 255 255 / .42), rgb(255 255 255 / 0) 70%);
+    pointer-events: none;
+  }
+  /*
+    Caja "cover" compartida por las capas de tierra: misma proporción que las imágenes (5504×3072),
+    cubre el 108 % × 104 % del hero y se alinea como object-position: var(--ox) 100 %.
+    Al ser la misma caja para todas, Foxy puede posicionarse en % sobre la loma.
+  */
+  .land {
+    --ratio: 1.7917;
+    --ox: .6;
+    --w: max(108cqw, 104cqh * var(--ratio));
+    width: var(--w);
+    max-width: none;
+    aspect-ratio: 5504 / 3072;
+    left: calc(-4cqw + (108cqw - var(--w)) * var(--ox));
+    bottom: -2cqh;
+    transform-origin: 50% 100%;
+  }
+  img.land { height: auto; } /* anula el height del atributo para que mande aspect-ratio */
+  .land > img { display: block; width: 100%; height: 100%; }
+  .sky {
+    inset: -6% 0 0;
+    width: 100%; height: 110%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 70% 30%;
+  }
+
+  /* Velos de la transición: arrancan invisibles y los anima hero.ts con el scroll */
+  .dusk, .night { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  .dusk {
+    background: linear-gradient(180deg,
+      rgb(122 92 170 / .55) 0%, rgb(240 140 110 / .45) 48%, rgb(255 170 110 / .35) 70%, rgb(90 50 70 / .35) 100%);
+    mix-blend-mode: multiply;
+  }
+  .foot-fade {
+    position: absolute; inset: auto 0 0 0;
+    height: 38%;
+    background: linear-gradient(180deg, rgb(25 35 63 / 0) 0%, rgb(25 35 63 / .55) 45%, #19233f 100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Sin animaciones no hay noche: queda un fundido corto y fijo para que el pie no corte en seco */
+  @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+    .foot-fade { opacity: 1; height: 14%; }
+  }
+  .night {
+    /* El pie queda sólido en #19233f: es exactamente el color con el que arranca «Cómo nació» (sin costura) */
+    background: linear-gradient(180deg,
+      #121a33 0%, rgb(25 35 63 / .93) 38%, rgb(25 35 63 / .88) 62%, #19233f 86%, #19233f 100%);
+  }
+  .night-stars {
+    position: absolute; inset: 0 0 35% 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 62%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 34%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 78%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 72% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 86% 54%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 94% 12%, #fff 50%, transparent 51%);
+    background-size: 300px 300px;
+    opacity: .8;
+  }
+
+  /* ---------- Texto ---------- */
+  .hero-inner {
+    position: relative;
+    z-index: 2;
+    width: min(100% - 2 * var(--gutter), var(--maxw));
+    height: 100%;
+    margin-inline: auto;
+    padding: 72px 0 9vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    align-items: center;
+    gap: 4vw;
+  }
+  .title {
+    margin: 0;
+    font-size: clamp(2.6rem, min(5vw, 9.4vh), 4.5rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    color: var(--on-sky);
+    text-wrap: balance;
+  }
+  .w { display: inline-block; overflow: clip; overflow-clip-margin: .2em; vertical-align: top; padding-bottom: .06em; margin-bottom: -.06em; }
+  .w > span { display: inline-block; }
+  .accent {
+    white-space: nowrap;
+    color: var(--accent);
+  }
+  .lead {
+    margin: 22px 0 0;
+    max-width: 46ch;
+    font-size: var(--fs-lead);
+    color: #1c3654;
+  }
+  .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 30px; }
+
+  .btn-light { background: rgb(255 255 255 / .92); color: var(--on-sky); }
+  .btn-light:hover { background: #fff; }
+
+  /* ---------- Producto ---------- */
+  .product { position: relative; }
+  .window { border-radius: 24px; background: #fffdfa; box-shadow: 0 34px 60px -30px rgb(15 42 71 / .6), 0 0 0 1px rgb(32 44 61 / .07); overflow: hidden; }
+  .w-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: #1b3a52; color: #fff; }
+  .w-head img { width: 38px; height: 38px; border-radius: 50%; background: #fff; }
+  .w-head b { display: block; line-height: 1.2; }
+  .w-head span { font-size: .875rem; color: #d3e0ea; }
+  .w-body { display: grid; gap: 10px; padding: 18px 20px 22px; }
+  .w-body p { margin: 0; }
+  .w-body .source { display: flex; align-items: center; gap: 9px; margin-bottom: 2px; padding-bottom: 12px; border-bottom: 1px solid #efe6da; font-size: .9rem; color: var(--ink-soft); }
+  .source svg { flex: none; width: 20px; color: var(--accent); }
+  .source b { color: var(--ink); }
+  .msg { max-width: 84%; padding: 11px 15px; border-radius: 18px; line-height: 1.42; }
+  .from-me { justify-self: end; background: var(--ink); color: #fff; border-bottom-right-radius: 5px; }
+  .from-foxy { justify-self: start; background: #fff1e2; border-bottom-left-radius: 5px; }
+
+  /* Foxy sentado en la loma, al lado de la ventana y sin tapar los mensajes */
+  .foxy {
+    position: absolute; z-index: 1;
+    left: -186px; bottom: -92px;
+    width: 220px;
+    transform-origin: 50% 92%;
+  }
+  .foxy-pop { position: relative; z-index: 1; }
+  .foxy-img {
+    position: relative;
+    z-index: 1;
+    width: 100%; height: auto;
+    filter: drop-shadow(0 10px 10px rgb(30 70 40 / .22));
+    animation: foxy-idle 5s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+  .foxy-shadow {
+    position: absolute;
+    left: 10%; right: 8%; bottom: 1%;
+    height: 10%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(20 60 30 / .4), transparent);
+  }
+  @keyframes foxy-idle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-6px) rotate(-1deg); }
+  }
+
+  /* ---------- Pista de scroll ---------- */
+  .scroll-hint {
+    position: absolute;
+    z-index: 4;
+    left: 50%; bottom: 20px;
+    translate: -50% 0;
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 16px 8px 10px;
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / .5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: .85rem; font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .scroll-hint { transition: opacity .3s ease, visibility .3s; }
+  .scroll-hint.is-gone { opacity: 0 !important; visibility: hidden; }
+  .mouse { width: 18px; height: 28px; border: 2px solid currentColor; border-radius: 10px; display: grid; justify-items: center; padding-top: 5px; }
+  .mouse span { width: 3px; height: 6px; border-radius: 2px; background: currentColor; animation: wheel 1.8s ease-in-out infinite; }
+  @keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(7px); opacity: 0; } 100% { opacity: 0; } }
+
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); }
+    .foxy { width: 150px; left: -124px; }
+  }
+
+  /* ---------- Pantallas bajas (notebooks) ---------- */
+  @media (min-width: 901px) and (max-height: 780px) {
+    .hero-inner { padding-bottom: 7vh; }
+    .lead { margin-top: 16px; }
+    .ctas { margin-top: 22px; }
+    .w-body { gap: 8px; padding-block: 14px 18px; }
+    .msg { padding: 9px 14px; font-size: .96rem; }
+    .haze { background: radial-gradient(ellipse 62% 78% at 20% 48%, rgb(255 255 255 / .62), rgb(255 255 255 / 0) 72%); }
+  }
+  @media (min-width: 1181px) and (max-height: 780px) {
+    .foxy { width: 176px; left: -148px; bottom: -62px; }
+  }
+
+  /* ---------- Tablet y móvil: el producto va debajo del texto y el alto lo da el contenido ---------- */
+  @media (max-width: 900px) {
+    .hero { container-type: inline-size; height: auto; min-height: 100svh; max-height: none; }
+    .hero-inner { display: block; height: auto; padding: 104px 0 28px; }
+    .title { font-size: clamp(2.3rem, 10.5vw, 3.6rem); }
+    .lead { margin-top: 16px; }
+    .ctas { margin-top: 22px; }
+    .product { max-width: 520px; margin-top: 28px; }
+    .extra { display: none; }
+    .foxy { position: relative; left: auto; bottom: auto; width: 150px; margin: -14px 0 0 auto; }
+    .land { --w: 210cqw; left: -80cqw; bottom: 0; }
+    /* Las nubes están a la derecha del cielo: se encuadra la parte despejada detrás del título */
+    .sky { inset: 0; height: 100%; object-position: 18% 30%; }
+    .haze { background: linear-gradient(180deg, rgb(255 255 255 / .42), rgb(255 255 255 / .1)); }
+    .foot-fade { height: 260px; }
+    .scroll-hint { display: none; }
+  }
+
+  /* Estados iniciales de la animación de entrada (solo con JS y movimiento permitido) */
+  :global(html.js-anim) [data-reveal] { opacity: 0; }
+  :global(html.js-anim) .w > span { transform: translateY(110%); }
+  :global(html.js-anim) [data-foxy-pop] { opacity: 0; }
+</style>
+
+<script>
+  import { initHero } from '../scripts/hero';
+  initHero();
+</script>

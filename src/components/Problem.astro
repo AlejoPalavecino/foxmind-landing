@@ -1,0 +1,264 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { problem } = t(lang);
+
+/*
+  Cada problema es una hoja cuadriculada "tirada" sobre la mesa: el desorden que después
+  ordena la sección «Solución». Los garabatos son trazos SVG que se dibujan al caer la hoja.
+*/
+const doodles: Record<string, string[]> = {
+  // hojas desparramadas
+  scatter: ['M8 22 L28 17 L33 39 L13 44 Z', 'M31 12 L51 15 L48 37 L28 34', 'M22 44 L46 44 L46 58 L22 58 Z', 'M36 22 h8 M35 27 h7'],
+  // pila de hojas iguales
+  stack: ['M10 22 h34 v34 h-34 Z', 'M17 15 h34 v34', 'M24 8 h34 v34', 'M16 32 h22 M16 39 h22 M16 46 h14'],
+  // burbuja de chat con la respuesta servida
+  answer: ['M10 12 h44 a4 4 0 0 1 4 4 v22 a4 4 0 0 1 -4 4 H30 l-11 10 v-10 h-9 a4 4 0 0 1 -4 -4 V16 a4 4 0 0 1 4 -4 Z', 'M18 27 h9 M22.5 22.5 v9', 'M34 25 h12 M34 30 h12'],
+  // reloj
+  clock: ['M32 8 a24 24 0 1 0 0.01 0 Z', 'M32 18 V33 L42 40', 'M32 4 v4 M56 32 h4'],
+};
+const tilt = [-3.2, 2.4, 1.8, -2.6];
+// Tamaños reales de public/desk/*-400.webp; speed > 0 = más cerca de la cámara (se mueve más)
+const desk = [
+  { name: 'taza', w: 400, h: 348, speed: 0.6 },
+  { name: 'clips', w: 400, h: 384, speed: 0.3 },
+  { name: 'lapiz', w: 371, h: 400, speed: 1 },
+  { name: 'manzana', w: 355, h: 400, speed: 0.8 },
+];
+---
+<section class="problem" id="problema" aria-labelledby="problem-title" data-problem>
+  <!-- Colinas en capas que montan sobre el pie de «El camino hasta acá»: la de adelante
+       tiene el mismo verde con el que arranca esta sección, así no queda línea de corte. -->
+  <div class="hills" aria-hidden="true">
+    <svg viewBox="0 0 1440 240" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="hill-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f1da" /><stop offset="1" stop-color="#dbe9c6" /></linearGradient>
+        <linearGradient id="hill-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9eac2" /><stop offset="1" stop-color="#cde2b2" /></linearGradient>
+        <linearGradient id="hill-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0e5b6" /><stop offset=".55" stop-color="#c6dea9" /><stop offset="1" stop-color="#c6dea9" /></linearGradient>
+      </defs>
+      <path data-hill="1" fill="url(#hill-back)" d="M0 118 C 170 62, 360 48, 560 92 C 760 136, 900 40, 1110 46 C 1270 52, 1370 88, 1440 78 V240 H0Z" />
+      <path data-hill="0.5" fill="url(#hill-mid)" d="M0 158 C 190 112, 380 116, 540 140 C 720 166, 880 98, 1060 104 C 1230 110, 1340 142, 1440 132 V240 H0Z" />
+      <path fill="url(#hill-front)" d="M0 196 C 220 160, 470 168, 720 186 C 980 204, 1210 160, 1440 172 V240 H0Z" />
+    </svg>
+  </div>
+  <div class="inner">
+    <header class="head" data-problem-head>
+      <div class="head-title">
+        <p class="eyebrow">{problem.eyebrow}</p>
+        <h2 id="problem-title">{problem.title.before} <em>{problem.title.accent}</em></h2>
+      </div>
+      <div class="head-copy">
+      <p class="lead">{problem.lead}</p>
+      <a class="next-link" href="#solucion">
+        {problem.next}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+      </a>
+      </div>
+    </header>
+
+    <div class="desk-area">
+    <!-- Objetos de mesa (decorativos): cada uno con su velocidad de parallax -->
+    {desk.map((o) => (
+      <span class={`desk desk-${o.name}`} aria-hidden="true">
+        <img src={url(`/desk/${o.name}-400.webp`)} alt="" width={o.w} height={o.h} loading="lazy" decoding="async" data-desk={o.speed} />
+      </span>
+    ))}
+    <ul class="papers" data-papers>
+      {problem.items.map((p, i) => (
+        <li class="paper-pos" style={`--r:${tilt[i]}deg`}>
+          <article class="paper" data-paper>
+            <span class="tape" aria-hidden="true"></span>
+            <svg class="doodle" viewBox="0 0 64 64" aria-hidden="true">
+              {doodles[p.doodle].map((d) => <path d={d} pathLength="1" />)}
+            </svg>
+            <h3>{p.title}</h3>
+            <p class="text">{p.text}</p>
+            <p class="note">{p.note}</p>
+          </article>
+        </li>
+      ))}
+    </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .problem {
+    position: relative;
+    padding: 120px var(--gutter) 140px;
+    /* Arranca en el verde de las colinas de «El camino hasta acá» y se aclara hasta la "mesa" */
+    background:
+      radial-gradient(50% 40% at 85% 60%, rgb(255 214 170 / .35), transparent 70%),
+      linear-gradient(180deg, #c6dea9 0, #c6dea9 80px, #e8efd5 240px, #f8f1e6 440px, #f8f1e6 100%);
+    /* Solo recorta en horizontal: las colinas sobresalen hacia arriba */
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+  .hills {
+    position: absolute; left: 0; right: 0;
+    top: -160px; height: 240px;
+    pointer-events: none;
+  }
+  .hills svg { display: block; width: 100%; height: 100%; } /* sin overflow: lo que baja con el parallax queda oculto tras la colina de adelante */
+  .hills path { will-change: transform; }
+  @media (max-width: 700px) { .hills { top: -96px; height: 150px; } }
+  .inner { position: relative; }
+  .inner {
+    width: min(100%, var(--maxw));
+    margin-inline: auto;
+    display: grid;
+    gap: 56px;
+  }
+
+  .eyebrow {
+    margin: 0 0 12px;
+    font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .head h2 {
+    margin: 0;
+    font-size: var(--fs-h2);
+    line-height: 1.04; letter-spacing: -.025em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .head h2 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+  .lead { margin: 18px 0 0; max-width: 44ch; font-size: var(--fs-lead); line-height: 1.6; color: var(--ink-soft); }
+  .next-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 18px; padding-block: 10px; margin-bottom: -10px; /* área táctil ~44 px sin mover el diseño: relleno arriba/abajo que se compensa con margen negativo */
+    font-weight: 800; color: var(--ink);
+    text-decoration: underline; text-decoration-color: rgb(183 71 16 / .45);
+    text-decoration-thickness: 2px; text-underline-offset: 6px;
+    transition: color .2s ease, text-decoration-color .2s ease;
+  }
+  .next-link:hover { color: var(--accent); text-decoration-color: currentColor; }
+  .next-link svg { width: 20px; height: 20px; }
+  .next-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
+
+  /* ---------- Hojas ---------- */
+  .papers {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 28px;
+  }
+  /* El giro vive en el wrapper: GSAP anima .paper y reemplazaría su transform */
+  .paper-pos {
+    rotate: calc(var(--r) * .5); /* en móvil la hoja ocupa todo el ancho: menos giro para leer cómodo */
+    transition: rotate .35s cubic-bezier(.2,.8,.2,1), translate .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .paper-pos:hover, .paper-pos:focus-within { rotate: 0deg; translate: 0 -6px; }
+  .paper {
+    position: relative;
+    height: 100%;
+    padding: 34px 26px 26px;
+    border-radius: 6px 6px 18px 6px;
+    background-color: #fffdf8;
+    /* Hoja cuadriculada escolar, muy tenue para no competir con el texto */
+    background-image:
+      linear-gradient(rgb(37 96 130 / .07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(37 96 130 / .07) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: -1px -1px;
+    box-shadow:
+      0 1px 0 rgb(120 60 20 / .06),
+      0 24px 40px -26px rgb(120 60 20 / .5),
+      0 6px 12px -8px rgb(120 60 20 / .25);
+  }
+  /* Esquina doblada */
+  .paper::after {
+    content: '';
+    position: absolute; right: 0; bottom: 0;
+    width: 26px; height: 26px;
+    border-radius: 0 0 18px 0;
+    background: linear-gradient(135deg, #f1e4d2 50%, transparent 50%);
+    box-shadow: -2px -2px 4px -2px rgb(120 60 20 / .25);
+  }
+  .tape {
+    position: absolute; top: -12px; left: 50%;
+    width: 86px; height: 26px;
+    translate: -50% 0; rotate: -4deg;
+    background: rgb(255 214 150 / .7);
+    border-left: 2px dashed rgb(255 255 255 / .5);
+    border-right: 2px dashed rgb(255 255 255 / .5);
+    box-shadow: 0 2px 4px -2px rgb(120 60 20 / .25);
+  }
+  /* Garabato grande sobre una mancha de resaltador */
+  .doodle {
+    display: block;
+    width: 84px; height: 84px;
+    margin: -6px 0 14px -8px;
+    padding: 10px;
+    overflow: visible;
+    border-radius: 46% 54% 50% 50% / 52% 44% 56% 48%;
+    background: radial-gradient(closest-side, rgb(255 205 150 / .55), rgb(255 205 150 / .25) 70%, transparent);
+  }
+  .doodle path {
+    fill: none;
+    stroke: var(--accent-bright);
+    stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .paper h3 { margin: 0 0 10px; font-size: var(--fs-h4); line-height: 1.2; letter-spacing: -.01em; color: var(--ink); }
+  .text { margin: 0; font-size: var(--fs-body); line-height: 1.6; color: var(--ink-soft); }
+  .note {
+    margin: 18px 0 0;
+    font-weight: 800;
+    font-size: 1.05rem; line-height: 1.35;
+    color: var(--accent);
+    rotate: -2deg;
+    transform-origin: 0 50%;
+  }
+
+  /* ---------- Objetos de mesa ---------- */
+  .desk-area { position: relative; }
+  .papers { position: relative; z-index: 1; }
+  /* El wrapper ubica y gira; GSAP solo mueve la imagen (parallax) */
+  .desk { position: absolute; z-index: 0; pointer-events: none; }
+  .desk img {
+    display: block; width: 100%; height: auto;
+    filter: drop-shadow(0 18px 14px rgb(120 60 20 / .22)) drop-shadow(0 4px 4px rgb(120 60 20 / .18));
+  }
+  .desk-taza { width: 96px; right: -4px; top: -70px; rotate: 8deg; }
+  .desk-lapiz { width: 92px; left: -6px; bottom: -84px; rotate: 52deg; z-index: 2; }
+  .desk-clips, .desk-manzana { display: none; }
+
+  /* ---------- Tablet: hojas en 2×2 ---------- */
+  @media (min-width: 700px) {
+    .papers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 34px; }
+    .paper-pos { rotate: var(--r); }
+    .paper-pos:nth-child(even) { margin-top: 48px; margin-bottom: -48px; }
+  }
+  /* ---------- Escritorio: título arriba en dos columnas, las cuatro hojas en fila ---------- */
+  @media (min-width: 1000px) {
+    .head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 5vw; align-items: end; }
+    .lead { margin-top: 0; }
+    .head-copy { padding-right: 140px; } /* lugar para la taza */
+  }
+  @media (min-width: 1180px) {
+    .papers { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; }
+    /* Desparejo a propósito: alternan altura como hojas tiradas */
+    .paper-pos:nth-child(even) { margin-top: 64px; margin-bottom: 0; }
+  }
+  @media (min-width: 1000px) {
+    .desk-clips, .desk-manzana { display: block; }
+    .desk-taza { width: 150px; right: -3%; top: -150px; }
+    .desk-clips { width: 78px; left: 49%; top: -46px; rotate: -18deg; }
+    .desk-lapiz { width: 128px; left: -4%; bottom: -110px; rotate: 58deg; }
+    .desk-manzana { width: 118px; right: -2%; bottom: -96px; rotate: 6deg; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .paper-pos { transition: none; }
+  }
+</style>
+
+<script>
+  import { initProblem } from '../scripts/problem';
+  initProblem();
+</script>

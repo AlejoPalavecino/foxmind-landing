@@ -1,0 +1,283 @@
+---
+import SolutionView from './SolutionView.astro';
+import SchemaDemo from './SchemaDemo.astro';
+import Adapt from './Adapt.astro';
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { solution, hero, problem } = t(lang);
+
+/*
+  «La solución» responde a las cuatro hojas de «El problema»: tres con estos pasos y sus vistas
+  ilustrativas, y «Un material para todos» con el bloque propio de Adapt.astro.
+  Escritorio: los pasos scrollean a la izquierda y la vista queda fija (sticky) a la derecha,
+  cambiando según el paso activo. Móvil o sin JS: cada paso lleva su vista debajo.
+*/
+const kinds = ['plan', 'practice', 'support'] as const;
+// Hoja de «El problema» que resuelve cada paso (la 1 la resuelve «Adaptar»)
+const solved = [0, 2, 3].map((i) => problem.items[i]);
+const stepIcon = [
+  'M4 5h16v14H4z M4 9h16 M9 9v10',                       // planificar: tablero
+  'M5 5h14v10H10l-5 4z M9 10h.01 M12 10h.01 M15 10h.01',   // practicar: chat
+  'M4 19V9 M10 19V5 M16 19v-7 M22 19H2',                  // acompañar: barras
+];
+---
+<section class="solution" id="solucion" aria-labelledby="solution-title" data-solution>
+  <div class="inner">
+    <header class="head">
+      <div>
+        <p class="eyebrow">{solution.eyebrow}</p>
+        <h2 id="solution-title">{solution.title.before} <em>{solution.title.accent}</em></h2>
+      </div>
+      <p class="lead">{solution.lead}</p>
+    </header>
+
+    <div class="layout">
+      <ol class="steps">
+        {solution.steps.map((s, i) => (
+          <li class={`step ${i === 0 ? 'is-active' : ''}`} data-step>
+            <span class="marker" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d={stepIcon[i]} /></svg>
+            </span>
+            <div class="step-copy">
+              <span class={`who who-${s.who}`}>{solution.who[s.who as 'teacher' | 'student']}</span>
+              <h3>{hero.steps[i].title}</h3>
+              <p class="sub">{hero.steps[i].text}</p>
+              <p class="text">{s.text}</p>
+              <p class="before">
+                <span>{solution.before}:</span> <s>{solved[i].note}</s>
+              </p>
+            </div>
+            <!-- Vista en línea: móvil, movimiento reducido o sin JS -->
+            <SolutionView lang={lang} kind={kinds[i]} class="inline-view" />
+          </li>
+        ))}
+      </ol>
+
+      <!-- Escenario fijo de escritorio (duplica las vistas en línea: oculto a lectores de pantalla) -->
+      <div class="stage" aria-hidden="true">
+        <div class="stage-inner">
+          <span class="blob" aria-hidden="true"></span>
+          {kinds.map((k, i) => (
+            <div class={`slide ${i === 0 ? 'is-active' : ''}`} data-slide>
+              <!-- La hoja de «El problema» que este paso resuelve, asomando detrás de la ventana -->
+              <div class="ghost" style={`--r:${i % 2 ? 5 : -6}deg`}>
+                <strong>{solved[i].title}</strong>
+                <span class="ghost-row">
+                  <s>{solved[i].note}</s>
+                  <span class="stamp">
+                    <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    {solution.resolved}
+                  </span>
+                </span>
+              </div>
+              <SolutionView lang={lang} kind={k} class={`stage-view ${i === 0 ? 'is-active' : ''}`} hidden />
+            </div>
+          ))}
+          <img class="foxy-peek" src={url('/foxy/foxy-warm-320.webp')} alt="" width="320" height="320" loading="lazy" decoding="async" />
+        </div>
+        <p class="caption">{solution.caption}</p>
+      </div>
+    </div>
+    <p class="caption caption-inline">{solution.caption}</p>
+
+    <Adapt lang={lang} />
+
+    <SchemaDemo lang={lang} />
+  </div>
+</section>
+
+<style>
+  .solution {
+    position: relative;
+    overflow-x: clip; /* Foxy asoma desde el borde sin generar scroll horizontal; clip no rompe el sticky */
+    padding: 110px var(--gutter) 80px;
+    /* De la crema de «El problema» a un celeste calmo: del desorden al orden */
+    background: linear-gradient(180deg, #f8f1e6 0%, #eef4fb 26%, #e6f0fb 100%);
+  }
+  .inner { width: min(100%, var(--maxw)); margin-inline: auto; }
+
+  .head { margin-bottom: 56px; }
+  @media (min-width: 1000px) {
+    .head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 5vw; align-items: end; margin-bottom: 72px; }
+    .head .lead { margin: 0; }
+  }
+  .eyebrow {
+    margin: 0 0 12px;
+    font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .head h2 {
+    margin: 0;
+    font-size: var(--fs-h2);
+    line-height: 1.04; letter-spacing: -.025em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .head h2 em { font-style: normal; color: var(--accent); }
+  .lead { margin: 18px 0 0; max-width: 52ch; font-size: var(--fs-lead); line-height: 1.6; color: var(--ink-soft); }
+
+  /* ---------- Pasos ---------- */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 48px; position: relative; }
+  .step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 18px; }
+  .marker {
+    width: 52px; height: 52px;
+    display: grid; place-items: center;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--accent);
+    box-shadow: 0 12px 24px -16px rgb(15 42 71 / .5);
+    transition: background .3s ease, color .3s ease, transform .3s ease;
+  }
+  .marker svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .who {
+    display: inline-block;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .who-teacher { background: #e3eefa; color: #1f5878; }
+  .who-student { background: #fff1e4; color: var(--accent); }
+  .step h3 { margin: 10px 0 2px; font-size: var(--fs-h3); letter-spacing: -.02em; color: var(--ink); }
+  .sub { margin: 0 0 10px; font-weight: 800; font-size: 1.08rem; color: var(--accent); }
+  .text { margin: 0; max-width: 46ch; font-size: var(--fs-body); line-height: 1.6; color: var(--ink-soft); }
+  .before { margin: 14px 0 0; font-size: var(--fs-meta); color: var(--ink-muted); }
+  .before span { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+  .before s { text-decoration-color: rgb(183 71 16 / .6); text-decoration-thickness: 2px; }
+  /* Las vistas son otro componente: sus clases se alcanzan con :global */
+  .step :global(.inline-view) { grid-column: 1 / -1; margin-top: 18px; }
+
+  .stage, .caption:not(.caption-inline) { display: none; }
+  .caption { margin: 16px 0 0; font-size: .8rem; color: var(--ink-muted); text-align: center; }
+
+  /* ---------- Escritorio con JS: vista fija a la derecha ---------- */
+  :global(html.solution-sticky) .layout {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 6vw;
+  }
+  :global(html.solution-sticky) .step :global(.inline-view),
+  :global(html.solution-sticky) .caption-inline { display: none; }
+  :global(html.solution-sticky) .steps { gap: 0; }
+  /* Riel vertical que une los pasos */
+  :global(html.solution-sticky) .steps::before {
+    content: '';
+    position: absolute; left: 25px; top: 52px; bottom: 30vh;
+    width: 2px;
+    background: repeating-linear-gradient(180deg, #c9d8ea 0 8px, transparent 8px 16px);
+  }
+  /* Relleno del riel: avanza con el scroll (--fill lo actualiza solution.ts) */
+  :global(html.solution-sticky) .steps::after {
+    content: '';
+    position: absolute; left: 25px; top: 52px; bottom: 30vh;
+    width: 2px;
+    background: var(--accent-bright);
+    transform-origin: 50% 0;
+    transform: scaleY(var(--fill, 0));
+  }
+  :global(html.solution-sticky) .step {
+    min-height: 68vh;
+    align-content: start;
+    padding-top: 8vh;
+    opacity: .38;
+    transition: opacity .4s ease;
+  }
+  :global(html.solution-sticky) .step:first-child { padding-top: 0; }
+  :global(html.solution-sticky) .step.is-active { opacity: 1; }
+  :global(html.solution-sticky) .step.is-active .marker { background: var(--accent-bright); color: #fff; transform: scale(1.06); }
+
+  :global(html.solution-sticky) .stage {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: start;
+    padding: 96px 0 40px;
+    margin-top: -12vh; /* sube la vista para que acompañe al primer paso */
+  }
+  :global(html.solution-sticky) .stage-inner { position: relative; height: calc(100% - 40px); display: grid; place-items: center; }
+  .blob {
+    position: absolute; inset: 8% 4%;
+    border-radius: 44% 56% 52% 48% / 52% 46% 54% 48%;
+    background: radial-gradient(closest-side, rgb(255 214 170 / .65), rgb(191 224 251 / .5) 70%, transparent);
+    filter: blur(8px);
+  }
+  /* Cada "slide" = hoja del problema (atrás) + vista del producto (adelante) */
+  .slide {
+    position: absolute;
+    width: min(100%, 590px);
+    font-size: 1.06rem;
+    opacity: 0;
+    translate: 0 24px;
+    scale: .97;
+    transition: opacity .45s ease, translate .55s cubic-bezier(.2,.8,.2,1), scale .55s cubic-bezier(.2,.8,.2,1);
+    pointer-events: none;
+  }
+  .slide.is-active { opacity: 1; translate: 0 0; scale: 1; }
+  .slide :global(.stage-view) { position: relative; z-index: 1; }
+
+  /* Hoja del problema: asoma arriba a la izquierda y recibe el sello «Resuelto» */
+  .ghost {
+    position: absolute; z-index: 0;
+    left: -64px; top: -104px;
+    width: 300px;
+    padding: 14px 16px 60px;
+    border-radius: 6px 6px 16px 6px;
+    background-color: #fffdf8;
+    background-image:
+      linear-gradient(rgb(37 96 130 / .07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(37 96 130 / .07) 1px, transparent 1px);
+    background-size: 18px 18px;
+    box-shadow: 0 18px 30px -20px rgb(120 60 20 / .5);
+    rotate: var(--r);
+    translate: 30px 40px;
+    transition: translate .6s cubic-bezier(.2,.8,.2,1) .15s;
+  }
+  .slide.is-active .ghost { translate: 0 0; }
+  .ghost strong { display: block; font-size: .9rem; line-height: 1.25; color: var(--ink); }
+  .ghost-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .ghost s {
+    display: block;
+    font-weight: 700; font-size: .9rem;
+    color: var(--accent); text-decoration-thickness: 2px;
+  }
+  .stamp {
+    flex: none;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px 4px 8px;
+    border: 2px solid #3d8b55; border-radius: 8px;
+    color: var(--ok-ink); font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
+    rotate: -8deg;
+    opacity: 0; scale: 1.6;
+    transition: opacity .25s ease .55s, scale .35s cubic-bezier(.3,1.6,.5,1) .55s;
+  }
+  .stamp svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .slide.is-active .stamp { opacity: 1; scale: 1; }
+
+  /* Foxy acompaña la vista desde abajo a la derecha */
+  .foxy-peek {
+    position: absolute; z-index: 2;
+    right: -58px; bottom: 1%;
+    width: 108px; height: auto; /* afuera de la ventana: no tapa botones */
+    filter: drop-shadow(0 16px 18px rgb(15 42 71 / .25));
+    animation: bob 4s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { translate: 0 -8px; } }
+
+  /* Pantallas bajas (notebooks): sin subir la vista y con la hoja menos asomada, para no tapar la bajada */
+  @media (max-height: 820px) {
+    :global(html.solution-sticky) .stage { margin-top: 0; padding: 84px 0 24px; }
+    .slide { font-size: 1rem; }
+    .ghost { top: -72px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marker, .step, .slide, .ghost, .stamp { transition: none !important; }
+    .foxy-peek { animation: none; }
+  }
+</style>
+
+<script>
+  import { initSolution } from '../scripts/solution';
+  initSolution();
+</script>

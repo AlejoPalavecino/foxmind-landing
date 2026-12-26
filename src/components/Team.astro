@@ -1,0 +1,256 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { team } = t(lang);
+
+/*
+  «Equipo»: el recorrido entra en el atardecer. Dos tarjetas de integrantes y una tercera que invita
+  a docentes a la lista de espera. Sin fotos todavía: medallones con iniciales (si `photo` tiene ruta,
+  se muestra la foto). Las tarjetas se inclinan levemente con el puntero (solo mouse).
+*/
+const tones = ['tone-a', 'tone-b'];
+---
+<section class="team" id="equipo" aria-labelledby="team-title" data-team>
+  <span class="sun" aria-hidden="true"></span>
+  <div class="inner">
+    <header class="head">
+      <div>
+        <p class="eyebrow">{team.eyebrow}</p>
+        <h2 id="team-title">{team.title.before} <em>{team.title.accent}</em></h2>
+      </div>
+      <p class="lead">{team.lead}</p>
+    </header>
+
+    <ul class="cards">
+      {team.members.map((m, i) => (
+        <li class="card-pos" data-team-card>
+          <article class={`card member ${tones[i % tones.length]}`} data-tilt>
+            <div class="medal" data-depth>
+              <span class="orbit" aria-hidden="true"><i></i></span>
+              {m.photo
+                ? <img src={url(m.photo)} alt="" width="480" height="480" loading="lazy" decoding="async" />
+                : <span class="initials" aria-hidden="true">{m.initials}</span>}
+            </div>
+            <h3>{m.name}</h3>
+            <p class="role">{m.role}</p>
+            <p class="bio">{m.bio}</p>
+            {m.links.length > 0 && (
+              <ul class="links">
+                {(m.links as readonly { label: string; href: string }[]).map((l) => (
+                  <li><a href={l.href} rel="noopener" target="_blank">{l.label}</a></li>
+                ))}
+              </ul>
+            )}
+          </article>
+        </li>
+      ))}
+      <li class="card-pos" data-team-card>
+        <article class="card join" data-tilt>
+          <img class="join-foxy" src={url('/foxy/foxy-warm-320.webp')} alt="" width="320" height="320" loading="lazy" decoding="async" data-depth />
+          <h3>{team.join.title}</h3>
+          <p>{team.join.text}</p>
+          <a class="btn btn-light" href="#lista-de-espera">{team.join.cta}</a>
+        </article>
+      </li>
+    </ul>
+
+    <section class="backers" aria-labelledby={`backers-title-${lang}`}>
+      <div class="backers-head">
+        <h3 class="backers-label" id={`backers-title-${lang}`}>{team.backersLabel}</h3>
+        <p class="backers-lead">{team.backersLead}</p>
+      </div>
+      <ul class="partners">
+        {team.backers.map((b) => (
+          <li class:list={['partner', { featured: 'featured' in b && b.featured }]}>
+            <div class="logo">
+              <img src={url(b.logo)} alt={`${b.name} · ${b.full}`} width={b.w} height={b.h} style={`--lh:${b.lh}px`} loading="lazy" decoding="async" />
+            </div>
+            <p class="award">{b.award}</p>
+            <p class="partner-role">{b.role}</p>
+            <div class="partner-foot">
+              <p class="partner-name">{b.name}<span>{b.full}</span></p>
+              {b.href && (
+                <a class="partner-link" href={b.href} target="_blank" rel="noopener">
+                  {team.backersCta}<span class="visually-hidden"> · {b.name}</span>
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</section>
+
+<style>
+  .team {
+    position: relative;
+    overflow-x: clip;
+    padding: 90px var(--gutter) 90px;
+    /* Del celeste de «La solución» al atardecer: el recorrido termina cálido */
+    background: linear-gradient(180deg, #e6f0fb 0%, #f1ecf2 30%, #ffe8d6 72%, #ffd9bf 100%);
+  }
+  .sun {
+    position: absolute; right: 8%; top: 18%;
+    width: 340px; height: 340px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 196 140 / .7), rgb(255 196 140 / 0));
+    pointer-events: none;
+  }
+  .inner { position: relative; width: min(100%, var(--maxw)); margin-inline: auto; }
+
+  .head { margin-bottom: 56px; }
+  .eyebrow { margin: 0 0 12px; font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .head h2 { margin: 0; font-size: var(--fs-h2); line-height: 1.04; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  .head h2 em { font-style: normal; color: var(--accent); }
+  .lead { margin: 18px 0 0; max-width: 46ch; font-size: var(--fs-lead); line-height: 1.6; color: var(--ink-soft); }
+  @media (min-width: 1000px) {
+    .head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 5vw; align-items: end; }
+    .head .lead { margin: 0; }
+  }
+
+  /* ---------- Tarjetas ---------- */
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; }
+  @media (min-width: 760px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } }
+  .card-pos { perspective: 900px; display: flex; }
+  .card {
+    position: relative;
+    width: 100%;
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 30px 28px 30px;
+    border-radius: 30px;
+    background: rgb(255 255 255 / .82);
+    border: 1px solid rgb(255 255 255 / .9);
+    box-shadow: 0 40px 70px -46px rgb(120 60 20 / .55);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .card h3 { margin: 22px 0 6px; font-size: var(--fs-h4); letter-spacing: -.015em; color: var(--ink); }
+  .role {
+    margin: 0 0 14px;
+    padding: 4px 12px; border-radius: 999px;
+    font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--accent); background: #fff1e4;
+  }
+  .bio { margin: 0; font-size: var(--fs-body); line-height: 1.6; color: var(--ink-soft); }
+
+  /* Medallón: iniciales en relieve suave, con una órbita que gira */
+  .medal {
+    position: relative;
+    width: 132px; height: 132px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    transform: translateZ(40px);
+  }
+  .medal img, .initials {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .initials {
+    display: grid; place-items: center;
+    font-family: var(--font-display); font-weight: 700;
+    font-size: 2.8rem; letter-spacing: -.03em;
+    color: #fff;
+    box-shadow: inset 0 -10px 18px rgb(0 0 0 / .14), inset 0 8px 14px rgb(255 255 255 / .35), 0 22px 30px -18px rgb(120 60 20 / .7);
+    text-shadow: 0 2px 6px rgb(0 0 0 / .18);
+  }
+  .tone-a .initials { background: radial-gradient(circle at 32% 28%, #ffb06a, #e8731c 60%, #b8520f); }
+  .tone-b .initials { background: radial-gradient(circle at 32% 28%, #8cc4f5, #3f86d0 60%, #24578f); }
+  .orbit {
+    position: absolute; inset: -12px;
+    border-radius: 50%;
+    border: 1.5px dashed rgb(183 71 16 / .3);
+    animation: orbit 14s linear infinite;
+  }
+  .orbit i { position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent-bright); box-shadow: 0 0 0 3px #fff; }
+  .tone-b .orbit { border-color: rgb(37 96 130 / .3); animation-duration: 18s; animation-direction: reverse; }
+  .tone-b .orbit i { background: #5a9fe0; }
+  @keyframes orbit { to { rotate: 360deg; } }
+
+  .links { list-style: none; margin: 16px 0 0; padding: 0; display: flex; gap: 10px; }
+  .links a { font-weight: 800; color: var(--ink); text-underline-offset: 4px; }
+  .links a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+  /* Tarjeta de invitación */
+  .join {
+    color: #fff;
+    background: linear-gradient(155deg, #2a3a63 0%, #1b2546 100%);
+    border-color: rgb(255 255 255 / .1);
+    box-shadow: 0 40px 70px -40px rgb(20 30 60 / .7);
+    overflow: visible;
+    padding-top: 150px;
+  }
+  .join-foxy {
+    position: absolute; top: -46px; right: 18px;
+    width: 170px; height: auto;
+    filter: drop-shadow(0 18px 20px rgb(0 0 0 / .35));
+    transform: translateZ(60px);
+  }
+  .join h3 { margin-top: 0; color: #fff; }
+  .join p { margin: 0 0 24px; font-size: var(--fs-body); line-height: 1.6; color: #d5ddf2; }
+  /* Tablet (2 columnas): la invitación quedaba sola en su fila con un hueco al lado.
+     Ocupa el ancho completo, con el texto a la izquierda y Foxy a la derecha. */
+  @media (min-width: 760px) and (max-width: 1099px) {
+    .card-pos:has(.join) { grid-column: 1 / -1; }
+    .join { padding: 34px 240px 34px 34px; }
+    .join-foxy { top: 50%; right: 36px; width: 180px; translate: 0 -50%; }
+    .join .btn-light { margin-top: 0; }
+  }
+  .btn-light { margin-top: auto; background: #fff; color: var(--ink); }
+  .btn-light:hover { background: #ffe8d6; }
+
+  /* ---------- Respaldo: una sola superficie, el logo grande y lo que reconoció cada institución ---------- */
+  .backers { margin-top: var(--space-block); }
+  .backers-head { margin-bottom: 32px; }
+  .backers-label { margin: 0; font-size: var(--fs-h3); line-height: 1.06; letter-spacing: -.025em; color: var(--ink); }
+  .backers-lead { margin: 10px 0 0; font-size: var(--fs-lead); color: var(--ink-soft); }
+  .partners {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    border-radius: 36px;
+    background: #fff;
+    box-shadow: 0 44px 80px -54px rgb(120 60 20 / .7);
+    overflow: hidden;
+  }
+  .partner { display: flex; flex-direction: column; padding: 40px 36px 32px; }
+  .partner + .partner { border-top: 1px solid #f3e4d5; }
+  .featured { background: linear-gradient(165deg, #fff3e0 0%, #ffe3c4 100%); }
+  .logo { display: flex; align-items: center; height: 128px; margin-bottom: 28px; }
+  .logo img { display: block; width: auto; height: var(--lh, 64px); max-width: 100%; object-fit: contain; }
+  .featured .logo img { mix-blend-mode: multiply; } /* el archivo de ILAN trae fondo blanco */
+  .award { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 2.3vw, 2rem); line-height: 1.1; letter-spacing: -.025em; color: var(--accent); text-wrap: balance; }
+  .partner-role { margin: 10px 0 28px; max-width: 40ch; line-height: 1.55; color: var(--ink-soft); }
+  .partner-foot { display: grid; justify-items: start; gap: 2px; margin-top: auto; }
+  .partner-name { margin: 0; font-weight: 800; color: var(--ink); line-height: 1.35; }
+  .partner-name span { display: block; font-size: var(--fs-meta); font-weight: 600; color: var(--ink-soft); }
+  .partner-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-weight: 800; font-size: .95rem; color: var(--accent); text-underline-offset: 4px; }
+  .partner-link:hover { color: var(--ink); }
+  @media (min-width: 900px) {
+    .partners { grid-template-columns: 1.3fr 1fr 1fr; }
+    .partner + .partner { border-top: 0; }
+    .partner:last-child { border-left: 1px solid #f3e4d5; }
+    .partner-foot:not(:has(a)) { padding-bottom: 36px; } /* sin enlace: el nombre queda a la altura de los otros */
+  }
+  @media (max-width: 899px) {
+    .partner { padding: 30px 26px 26px; }
+    .logo { height: auto; margin-bottom: 20px; }
+    .partner-role { margin-bottom: 18px; }
+  }
+
+  @media (max-width: 759px) {
+    .team { padding: 72px var(--gutter) 72px; }
+    .medal { width: 108px; height: 108px; }
+    .initials { font-size: 2.5rem; }
+    .join { padding-top: 120px; }
+    .join-foxy { width: 140px; top: -30px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .orbit { animation: none; } }
+</style>
+
+<script>
+  import { initTeam } from '../scripts/team';
+  initTeam();
+</script>

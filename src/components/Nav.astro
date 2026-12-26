@@ -1,0 +1,324 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { nav } = t(lang);
+const home = url(lang === 'es' ? '/' : '/en/');
+
+/*
+  Navbar en islas: logo, enlaces y acciones flotan como tres piezas separadas sobre el hero.
+  Al empezar a bajar se "juntan": el contenedor toma el fondo y las islas lo pierden, formando una
+  sola píldora. Al bajar se esconde y vuelve al subir (ver script).
+*/
+---
+<header class="nav-wrap" data-nav>
+  <nav class="nav" aria-label={nav.label}>
+    <a class="island brand" href={home}>
+      <!-- Marca en arcilla con la cara de Foxy (origen y formatos: docs/logo-clay/) -->
+      <img class="mark" src={url('/brand/foxy-mark-clay-96.webp')} srcset={`${url('/brand/foxy-mark-clay-96.webp')} 1x, ${url('/brand/foxy-mark-clay-192.webp')} 2x`} alt="" width="40" height="40" />
+      <!-- Proporción real del wordmark: 453×130 -->
+      <img class="wordmark" src={url('/brand/wordmark.svg')} alt="FoxMind" width="453" height="130" />
+    </a>
+
+    <div class="island center">
+      <ul class="links" id="nav-links" data-links>
+        <li class="indicator" aria-hidden="true" data-indicator></li>
+        {nav.links.map((l) => <li><a href={l.href} data-spy={l.href.slice(1)}>{l.text}</a></li>)}
+        <li class="links-cta-mobile"><a class="btn btn-dark" href="#lista-de-espera">{nav.cta}</a></li>
+      </ul>
+      <!-- Avance de lectura de la página -->
+      <span class="progress" aria-hidden="true"><span data-progress></span></span>
+    </div>
+
+    <div class="island actions">
+      <a class="lang" href={url(nav.otherLang.href)} hreflang={nav.otherLang.code} lang={nav.otherLang.code}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9 M12 3c-2.5 2.6-3.7 5.6-3.7 9s1.2 6.4 3.7 9" /></svg>
+        <span aria-hidden="true">{nav.otherLang.short}</span>
+        <span class="visually-hidden">{nav.otherLang.name}</span>
+      </a>
+      <a class="btn btn-dark nav-cta" href="#lista-de-espera" data-cta>{nav.cta}</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" data-menu-btn
+        data-label-open={nav.menu} data-label-close={nav.close}>
+        <span class="visually-hidden" data-menu-label>{nav.menu}</span>
+        <span class="bars" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<style>
+  .nav-wrap {
+    position: fixed;
+    inset: 14px var(--gutter) auto;
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    transition: translate .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .nav-wrap.is-hidden { translate: 0 calc(-100% - 28px); }
+
+  /* Contenedor: transparente arriba; al bajar se vuelve la píldora que une las islas */
+  .nav {
+    position: relative;
+    width: min(100%, var(--maxw));
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition: background-color .4s ease, box-shadow .4s ease, padding .4s ease, border-color .4s ease;
+  }
+  .island {
+    pointer-events: auto;
+    display: flex; align-items: center;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .72);
+    border: 1px solid rgb(255 255 255 / .85);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    box-shadow: 0 12px 28px -18px rgb(15 42 71 / .55);
+    transition: background-color .4s ease, box-shadow .4s ease, border-color .4s ease, backdrop-filter .4s ease;
+  }
+  .brand { justify-self: start; gap: 8px; padding: 6px 16px 6px 8px; text-decoration: none; }
+  .center { position: relative; padding: 5px; }
+  .actions { justify-self: end; gap: 6px; padding: 5px; }
+
+  :global([data-nav].is-scrolled) .nav {
+    pointer-events: auto;
+    padding: 5px;
+    background: rgb(255 255 255 / .94);
+    border-color: rgb(255 255 255 / .9);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: 0 16px 36px -20px rgb(15 42 71 / .5), 0 0 0 1px rgb(32 44 61 / .04);
+  }
+  :global([data-nav].is-scrolled) .island {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Logo: el zorro es cuadrado y el wordmark conserva su proporción (solo se fija la altura) */
+  .mark { width: 38px; height: 38px; transition: transform .4s cubic-bezier(.3,1.5,.5,1); }
+  .brand:hover .mark { transform: rotate(-10deg) scale(1.06); }
+  .wordmark { height: 26px; width: auto; }
+
+  .links {
+    position: relative;
+    list-style: none; margin: 0; padding: 0;
+    display: flex; gap: 2px;
+  }
+  .links a:not(.btn) {
+    position: relative; z-index: 1;
+    display: block;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color .25s ease, background-color .2s ease;
+  }
+  .links a:not(.btn):hover { color: var(--ink); background: rgb(32 44 61 / .05); }
+  .links a[aria-current='true'] { color: #fff; }
+  .links a[aria-current='true']:hover { background: transparent; }
+  /* Pastilla oscura que se desliza bajo la sección activa */
+  .indicator {
+    position: absolute; left: 0; top: 0;
+    height: 100%; width: var(--w, 0);
+    border-radius: 999px;
+    background: var(--ink);
+    box-shadow: 0 6px 14px -8px rgb(15 42 71 / .7);
+    translate: var(--x, 0) 0;
+    opacity: 0;
+    transition: translate .45s cubic-bezier(.2,.8,.2,1), width .45s cubic-bezier(.2,.8,.2,1), opacity .25s ease;
+    pointer-events: none;
+  }
+  .indicator.is-on { opacity: 1; }
+  .links-cta-mobile { display: none; }
+
+  .progress {
+    position: absolute; left: 20px; right: 20px; bottom: -1px;
+    height: 2px; border-radius: 2px; overflow: hidden;
+    pointer-events: none;
+  }
+  .progress span {
+    display: block; height: 100%;
+    background: linear-gradient(90deg, #f6b25c, var(--accent-bright));
+    transform-origin: 0 50%;
+    transform: scaleX(var(--p, 0));
+  }
+
+  .lang {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-width: 44px; height: 42px; padding-inline: 12px;
+    border-radius: 999px;
+    font-weight: 800; font-size: .875rem;
+    text-decoration: none;
+    color: var(--ink);
+    transition: background-color .2s ease;
+  }
+  .lang svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .lang:hover { background: rgb(32 44 61 / .06); }
+  .nav-cta { min-height: 42px; padding: 9px 18px; font-size: .95rem; transition: background-color .25s ease, box-shadow .25s ease, transform .2s ease; }
+  .nav-cta:hover { transform: translateY(-1px); }
+  .nav-cta.is-current { background: var(--accent); box-shadow: 0 0 0 4px rgb(240 122 43 / .25); }
+
+  .menu-btn {
+    display: none;
+    width: 42px; height: 42px;
+    border: 0; border-radius: 50%;
+    background: var(--ink); color: #fff;
+    cursor: pointer;
+  }
+  .bars { display: grid; gap: 5px; justify-items: center; }
+  .bars span { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; transition: transform .25s ease; }
+  .menu-btn[aria-expanded='true'] .bars span:first-child { transform: translateY(3.5px) rotate(45deg); }
+  .menu-btn[aria-expanded='true'] .bars span:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+
+  .brand:focus-visible, .links a:focus-visible, .lang:focus-visible, .menu-btn:focus-visible, .nav-cta:focus-visible {
+    outline: 3px solid var(--focus); outline-offset: 2px;
+  }
+
+  /* Tablet: menos aire en los enlaces */
+  @media (max-width: 1100px) and (min-width: 901px) {
+    .links a:not(.btn) { padding-inline: 12px; }
+    .wordmark { display: none; }
+    .brand { padding-right: 8px; }
+  }
+
+  /* Móvil: logo y acciones como islas; los enlaces bajan en una tarjeta propia */
+  @media (max-width: 900px) {
+    .nav { grid-template-columns: 1fr auto; }
+    .menu-btn { display: grid; place-items: center; }
+    .nav-cta { display: none; }
+    .center {
+      position: absolute; left: 0; right: 0; top: calc(100% + 10px);
+      display: block;
+      padding: 0;
+      border-radius: 24px;
+      background: rgb(255 255 255 / .97);
+      box-shadow: 0 24px 50px -24px rgb(15 42 71 / .55);
+      max-height: 0; opacity: 0; overflow: hidden; visibility: hidden;
+      transition: max-height .35s ease, opacity .25s ease, visibility 0s linear .35s;
+    }
+    :global([data-nav].menu-open) .center {
+      max-height: 460px; opacity: 1; visibility: visible;
+      transition: max-height .35s ease, opacity .25s ease, visibility 0s;
+    }
+    :global([data-nav].is-scrolled) .center { background: rgb(255 255 255 / .97); border-color: rgb(255 255 255 / .9); box-shadow: 0 24px 50px -24px rgb(15 42 71 / .55); }
+    .progress { display: none; }
+    .indicator { display: none; }
+    .links { flex-direction: column; padding: 8px; }
+    .links a:not(.btn) { padding: 13px 14px; font-size: 1.05rem; color: var(--ink); }
+    .links a[aria-current='true'] { color: var(--ink); background: #fff1e4; box-shadow: inset 3px 0 0 var(--accent-bright); }
+    .links-cta-mobile { display: block; padding-top: 6px; }
+    .links-cta-mobile .btn { width: 100%; justify-content: center; }
+    .wordmark { height: 22px; }
+    .lang { padding-inline: 8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-wrap, .nav, .island, .indicator, .center, .mark { transition: none !important; }
+  }
+</style>
+
+<script>
+  const wrap = document.querySelector<HTMLElement>('[data-nav]')!;
+  const btn = wrap.querySelector<HTMLButtonElement>('[data-menu-btn]')!;
+  const list = wrap.querySelector<HTMLElement>('[data-links]')!;
+  const label = btn.querySelector('[data-menu-label]');
+  const indicator = wrap.querySelector<HTMLElement>('[data-indicator]')!;
+  const progress = wrap.querySelector<HTMLElement>('[data-progress]')!;
+  const cta = wrap.querySelector<HTMLElement>('[data-cta]');
+  const spyLinks = [...wrap.querySelectorAll<HTMLAnchorElement>('[data-spy]')];
+
+  // ---------- Menú móvil ----------
+  const isOpen = () => btn.getAttribute('aria-expanded') === 'true';
+  const setOpen = (open: boolean) => {
+    btn.setAttribute('aria-expanded', String(open));
+    list.classList.toggle('is-open', open);
+    wrap.classList.toggle('menu-open', open);
+    if (label) label.textContent = open ? btn.dataset.labelClose! : btn.dataset.labelOpen!;
+    if (open) wrap.classList.remove('is-hidden');
+  };
+  btn.addEventListener('click', () => setOpen(!isOpen()));
+  list.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen()) { setOpen(false); btn.focus(); }
+  });
+  // Tocar fuera del menú lo cierra
+  document.addEventListener('pointerdown', (e) => {
+    if (isOpen() && !wrap.contains(e.target as Node)) setOpen(false);
+  });
+  matchMedia('(min-width: 901px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+
+  // ---------- Sección activa ----------
+  // Orden de la página; los reconocimientos cuentan como «Historia» y la lista de espera marca el CTA.
+  const sections = ['historia', 'reconocimientos', 'problema', 'solucion', 'equipo', 'lista-de-espera']
+    .map((id) => document.getElementById(id))
+    .filter((el): el is HTMLElement => Boolean(el));
+  const alias: Record<string, string> = { reconocimientos: 'historia' };
+
+  const moveIndicator = (link?: HTMLElement) => {
+    if (!link || getComputedStyle(indicator).display === 'none') {
+      indicator.classList.remove('is-on');
+      return;
+    }
+    indicator.style.setProperty('--x', `${link.offsetLeft}px`);
+    indicator.style.setProperty('--w', `${link.offsetWidth}px`);
+    // La primera vez aparece en su lugar, sin deslizarse desde la izquierda
+    if (!indicator.classList.contains('is-on')) {
+      indicator.style.transition = 'none';
+      indicator.offsetWidth;
+      indicator.style.transition = '';
+    }
+    indicator.classList.add('is-on');
+  };
+
+  let current = '';
+  const updateActive = () => {
+    const line = innerHeight * 0.35;
+    let id = '';
+    for (const s of sections) if (s.getBoundingClientRect().top <= line) id = s.id;
+    id = alias[id] ?? id;
+    if (id === current) return;
+    current = id;
+    let activeLink: HTMLElement | undefined;
+    spyLinks.forEach((a) => {
+      const on = a.dataset.spy === id;
+      if (on) { a.setAttribute('aria-current', 'true'); activeLink = a; } else a.removeAttribute('aria-current');
+    });
+    cta?.classList.toggle('is-current', id === 'lista-de-espera');
+    moveIndicator(activeLink);
+  };
+  addEventListener('resize', () => {
+    moveIndicator(spyLinks.find((a) => a.hasAttribute('aria-current')));
+  });
+
+  // ---------- Scroll: fondo, avance y ocultar/mostrar ----------
+  // Trabajo liviano (6 rectángulos): corre directo en cada evento. Lenis ya emite uno por cuadro.
+  let lastY = scrollY;
+  const onScroll = () => {
+    const y = scrollY;
+    wrap.classList.toggle('is-scrolled', y > 40);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    progress.style.setProperty('--p', String(max > 0 ? Math.min(1, y / max) : 0));
+    updateActive();
+
+    const delta = y - lastY;
+    const keep = isOpen() || wrap.contains(document.activeElement) || y < 160;
+    if (keep || delta < -6) wrap.classList.remove('is-hidden');
+    else if (delta > 6) wrap.classList.add('is-hidden');
+    if (Math.abs(delta) > 6) lastY = y;
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  // Si se navega con teclado hasta el menú, que esté a la vista
+  wrap.addEventListener('focusin', () => wrap.classList.remove('is-hidden'));
+  onScroll();
+</script>

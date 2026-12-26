@@ -1,0 +1,312 @@
+---
+/**
+ * Pantalla de entrada «Amanecer»: arranca de noche (el azul de «Cómo nació») y, a medida que la página
+ * carga, sale el sol entre las colinas y el cielo pasa a amanecer. La altura del sol ES el avance real:
+ * tipografías + imágenes que la página necesita de entrada (las `loading="lazy"` no cuentan).
+ * Al llegar al 100 % la luz se abre y la cámara avanza entre las colinas, que se abren a los costados
+ * en capas a distinta velocidad, hasta dejar ver el hero.
+ *
+ * - Todo el color depende de una sola variable, --p (0 → 1), que escribe el script.
+ * - Paralaje con el puntero en la propiedad `translate`; la salida usa `transform`: no se pisan.
+ * - Sin JS no aparece (solo se muestra con html.fm-loading, que agrega el script en línea de Base).
+ * - Con movimiento reducido no aparece.
+ * - El script en línea la controla, independiente del bundle: si este falla, la cortina igual se abre.
+ * - Al abrirse emite `foxmind:open` para que el hero arranque su entrada justo detrás.
+ */
+import wordmarkRaw from '../../public/brand/wordmark.svg?raw';
+import { url } from '../utils/url';
+// «Mind» va en marrón oscuro: de noche no se vería. Le damos una clase para que su color siga al amanecer.
+const wordmark = wordmarkRaw
+  .replace('<svg ', '<svg class="wordmark" aria-hidden="true" focusable="false" ')
+  .replace(/<title>.*?<\/title>/, '')
+  .replace('fill="#4B2417"', 'class="wm-mind"');
+---
+<div class="loader" aria-hidden="true" data-loader>
+  <div class="sky">
+    <span class="sky-dawn" />
+    <span class="stars" />
+    <span class="stars s2" />
+  </div>
+
+  <div class="sun-wrap">
+    <span class="rays" />
+    <span class="glow" />
+    <span class="sun" />
+  </div>
+
+  <svg class="hill back" viewBox="0 0 1440 400" preserveAspectRatio="none">
+    <path d="M0 190 C 140 110, 230 70, 340 80 C 470 92, 560 165, 720 170 C 880 175, 980 70, 1140 60 C 1270 52, 1380 110, 1440 140 V400 H0Z" />
+  </svg>
+  <span class="mist" />
+  <svg class="hill mid" viewBox="0 0 1440 400" preserveAspectRatio="none">
+    <path d="M0 230 C 160 170, 330 160, 470 200 C 580 232, 640 262, 720 264 C 800 262, 880 222, 1000 196 C 1160 162, 1330 180, 1440 215 V400 H0Z" />
+  </svg>
+  <svg class="hill front" viewBox="0 0 1440 400" preserveAspectRatio="none">
+    <path d="M0 250 C 120 230, 260 250, 400 300 C 500 336, 620 372, 720 378 C 820 372, 940 336, 1040 300 C 1180 250, 1320 230, 1440 250 V400 H0Z" />
+  </svg>
+
+  <div class="brand" data-loader-center>
+    <img class="mark" src={url('/brand/foxy-mark-clay-192.webp')} alt="" width="192" height="192" fetchpriority="high" />
+    <Fragment set:html={wordmark} />
+    <span class="pct"><b data-loader-pct>0</b>%</span>
+  </div>
+
+  <span class="flare" />
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var el = document.querySelector('[data-loader]');
+    if (!el || !root.classList.contains('fm-loading')) return;
+    var pct = el.querySelector('[data-loader-pct]');
+
+    // Solo se muestra en la primera visita: Base.astro lee esta marca y no agrega fm-loading en las siguientes.
+    try { localStorage.setItem('fm-seen', '1'); } catch (e) {}
+    // El sol nunca sube más rápido que esto: aunque todo cargue al instante, el amanecer se ve entero.
+    var minMs = 1000;
+    var maxMs = 5000; // tope de seguridad: si algo no carga, se abre igual
+    var start = performance.now();
+
+    // ---------- Avance real ----------
+    var total = 1, done = 0, fontsOk = false, domOk = false, loadOk = false;
+    function count() {
+      if (loadOk) return 1;
+      var f = fontsOk ? 1 : 0;
+      if (!domOk) return 0.08 + f * 0.12; // todavía se está leyendo el HTML
+      return Math.min(0.97, (done + f) / (total + 1));
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontsOk = true; });
+    else fontsOk = true;
+    document.addEventListener('DOMContentLoaded', function () {
+      // Solo las imágenes que el navegador baja de entrada (las lazy llegan después, al bajar).
+      var imgs = [].slice.call(document.images).filter(function (i) { return i.loading !== 'lazy'; });
+      total = imgs.length || 1;
+      imgs.forEach(function (i) {
+        if (i.complete) { done++; return; }
+        var one = function () { done++; };
+        i.addEventListener('load', one, { once: true });
+        i.addEventListener('error', one, { once: true });
+      });
+      domOk = true;
+    });
+    if (document.readyState === 'complete') loadOk = true;
+    else window.addEventListener('load', function () { loadOk = true; }, { once: true });
+
+    // ---------- Dibujo ----------
+    var shown = 0, opened = false, fullAt = 0, last = start;
+    function frame(now) {
+      if (opened) return;
+      var elapsed = now - start;
+      var dt = Math.max(0, now - last) / 1000; last = now; // por tiempo, no por cuadro: en equipos lentos no se alarga
+      var target = Math.min(count(), elapsed / minMs); // ni más rápido que minMs ni más que la carga real
+      if (elapsed > maxMs) target = 1;
+      // Se acerca al objetivo con suavidad pero con una velocidad mínima: el final no se arrastra en el 99 %.
+      if (target > shown) shown = Math.min(target, shown + Math.max((target - shown) * 0.2, dt * 1.4));
+      el.style.setProperty('--p', shown.toFixed(4));
+      pct.textContent = String(Math.round(shown * 100));
+      if (shown === 1) {
+        if (!fullAt) { fullAt = now; el.classList.add('is-full'); }
+        // Una pausa corta con el sol arriba, para que se lea el 100 %.
+        if (now - fullAt > 120) return open();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    // Red de seguridad: si la pestaña está en segundo plano el navegador pausa las animaciones; igual se abre.
+    setTimeout(open, maxMs + 1000);
+
+    // Profundidad: cada capa se corre distinto según el puntero.
+    function tilt(e) {
+      el.style.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3));
+      el.style.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3));
+    }
+    window.addEventListener('pointermove', tilt, { passive: true });
+
+    function open() {
+      if (opened) return;
+      opened = true;
+      window.removeEventListener('pointermove', tilt);
+      el.style.setProperty('--p', '1');
+      root.classList.add('fm-open');
+      window.__fmOpen = true;
+      window.dispatchEvent(new Event('foxmind:open'));
+      setTimeout(function () {
+        root.classList.remove('fm-loading', 'fm-open');
+        el.remove();
+        // Sin la cortina vuelve la barra de scroll y el ancho útil cambia: las animaciones deben medir de nuevo.
+        window.dispatchEvent(new Event('foxmind:ready'));
+      }, 1300);
+    }
+  })();
+</script>
+
+<style>
+  .loader { display: none; }
+  :global(html.fm-loading) { overflow: hidden; }
+  :global(html.fm-loading) .loader {
+    --p: 0;          /* avance de la carga, 0 → 1 */
+    --mx: 0; --my: 0; /* puntero, -0,5 → 0,5 */
+    --pct: calc(var(--p) * 100%);
+    /* Para textos: siguen claros mientras el cielo es oscuro y pasan a oscuro recién cuando aclara */
+    --ink-pct: clamp(0%, (var(--p) - .5) * 250%, 100%);
+    /* Línea del horizonte: el valle de la colina del fondo (170/400 de su alto, desde arriba) */
+    --hill-h: max(46vh, 260px);
+    --horizon: calc(var(--hill-h) * (1 - 170 / 400));
+    --sun: clamp(110px, 19vmin, 190px);
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: block;
+    overflow: hidden;
+    pointer-events: auto;
+    background: #0e1530;
+  }
+  :global(html.fm-open) .loader { pointer-events: none; background: transparent; }
+
+  /* ---------- Cielo: noche → amanecer ---------- */
+  .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #0e1530 0%, #19233f 55%, #2a3563 100%); }
+  .sky-dawn {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, #3d58a4 0%, #8d86c6 30%, #f2a68c 60%, #ffd3a2 80%, #ffe8c6 100%);
+    opacity: var(--p);
+  }
+  .stars {
+    position: absolute; inset: 0 0 40% 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 62%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 34%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 78%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 72% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 86% 54%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 94% 12%, #fff 50%, transparent 51%);
+    background-size: 320px 320px;
+    opacity: calc(1 - var(--p) * 1.5);
+    translate: calc(var(--mx) * -6px) calc(var(--my) * -4px);
+    animation: twinkle 3.2s ease-in-out infinite alternate;
+  }
+  .stars.s2 { background-size: 210px 210px; background-position: 90px 40px; animation-delay: -1.6s; }
+  @keyframes twinkle { from { filter: brightness(.6); } to { filter: brightness(1.15); } }
+
+  /* ---------- Sol: su altura es el avance ----------
+     Posición final = centro del sol un poco arriba del horizonte. Arranca escondido detrás de la colina. */
+  .sun-wrap {
+    position: absolute;
+    left: 50%; bottom: var(--horizon);
+    width: var(--sun); height: var(--sun);
+    margin: 0 0 calc(var(--sun) * -.1) calc(var(--sun) / -2);
+    transform: translateY(calc((1 - var(--p)) * var(--sun) * 1.15));
+    translate: calc(var(--mx) * -10px) 0;
+  }
+  .sun {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%,
+      #fffaf0 0%,
+      color-mix(in oklab, #ffe6b8 var(--pct), #ffb070) 45%,
+      color-mix(in oklab, #ffc27a var(--pct), #ff7a3d) 100%);
+    box-shadow: 0 0 calc(var(--sun) * .25) calc(var(--sun) * .05) color-mix(in oklab, #ffd9a0 var(--pct), #ff8a4c);
+  }
+  .glow {
+    position: absolute; inset: -160%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 214 160 / .75), rgb(255 170 110 / .25) 45%, rgb(255 170 110 / 0));
+    opacity: calc(.35 + var(--p) * .65);
+  }
+  .rays {
+    position: absolute; inset: -220%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, rgb(255 236 200 / .22) 0deg 5deg, rgb(255 236 200 / 0) 5deg 15deg);
+    -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 70%);
+            mask: radial-gradient(closest-side, #000 15%, transparent 70%);
+    opacity: calc(var(--p) * .9);
+    animation: spin 60s linear infinite;
+  }
+  @keyframes spin { to { rotate: 1turn; } }
+  .is-full .sun-wrap .glow { animation: swell .6s ease-out; }
+  @keyframes swell { 50% { scale: 1.25; } }
+
+  /* ---------- Colinas en tres capas (de fondo a frente) ----------
+     Todas comparten el valle en el centro: al abrir, la cámara avanza por ese valle. */
+  .hill {
+    position: absolute; left: -4%; bottom: 0;
+    width: 108%; max-width: none; /* el reset global limita los svg al 100 % */
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+  .back { height: var(--hill-h); translate: calc(var(--mx) * -12px) 0; }
+  .mid { height: max(34vh, 200px); translate: calc(var(--mx) * -24px) 0; }
+  .front { height: max(24vh, 150px); translate: calc(var(--mx) * -40px) 0; }
+  .back path { fill: color-mix(in oklab, #e9a88e var(--pct), #2a3763); }
+  .mid path { fill: color-mix(in oklab, #cf846d var(--pct), #1e2a4d); }
+  .front path { fill: color-mix(in oklab, #9a5646 var(--pct), #131b35); }
+  /* Neblina entre el fondo y el medio: con la luz se vuelve más clara y da distancia */
+  .mist {
+    position: absolute; left: 0; right: 0; bottom: max(14vh, 90px); height: max(20vh, 120px);
+    background: linear-gradient(180deg, rgb(255 230 205 / 0), rgb(255 230 205 / .55) 55%, rgb(255 230 205 / 0));
+    opacity: calc(.12 + var(--p) * .6);
+    pointer-events: none;
+  }
+
+  /* ---------- Marca ---------- */
+  .brand {
+    position: absolute; left: 50%; top: 24%;
+    display: grid; justify-items: center; gap: 14px;
+    translate: calc(-50% + var(--mx) * 8px) calc(var(--my) * 6px);
+    animation: rise .5s cubic-bezier(.2, .8, .2, 1) backwards;
+    transition: transform .6s cubic-bezier(.5, 0, .7, .4), opacity .5s ease, filter .5s ease;
+  }
+  .mark {
+    width: clamp(58px, 9vmin, 78px); height: auto;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgb(255 255 255 / .9), 0 14px 30px -10px rgb(0 0 0 / .45);
+  }
+  .brand :global(.wordmark) {
+    width: clamp(170px, 26vmin, 250px); height: auto;
+    filter: drop-shadow(0 2px 10px rgb(14 21 48 / calc(.45 - var(--p) * .4)));
+  }
+  .brand :global(.wm-mind) { fill: color-mix(in oklab, #4b2417 var(--ink-pct), #fff4e8); }
+  .pct {
+    min-width: 4ch;
+    font-size: .85rem; font-weight: 800; letter-spacing: .1em;
+    color: color-mix(in oklab, #7a3510 var(--ink-pct), #e6ebf7);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* ---------- Entrada: destello y la cámara avanza entre las colinas ---------- */
+  .flare {
+    position: absolute; left: 50%; bottom: var(--horizon);
+    width: 40vmax; height: 40vmax; margin: 0 0 -20vmax -20vmax;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 252 244 / 1), rgb(255 226 180 / .55) 45%, rgb(255 226 180 / 0));
+    opacity: 0; transform: scale(.15);
+    pointer-events: none;
+  }
+  :global(html.fm-open) .flare { animation: flare 1s cubic-bezier(.2, .7, .2, 1) forwards; }
+  @keyframes flare {
+    0% { opacity: 0; transform: scale(.15); }
+    28% { opacity: 1; }
+    100% { opacity: 0; transform: scale(4.5); }
+  }
+
+  /* transición más lenta al salir */
+  :global(html.fm-open) .brand { transition-duration: .45s; transform: translateY(-36px) scale(.92); opacity: 0; filter: blur(6px); }
+  :global(html.fm-open) .sun-wrap { transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .6s ease .2s; transform: translateY(calc(var(--sun) * -.4)) scale(1.5); opacity: 0; }
+  :global(html.fm-open) .sky { opacity: 0; transition: opacity .8s ease .3s; }
+  :global(html.fm-open) .mist { opacity: 0; transition: opacity .5s ease .1s; }
+
+  /* Cada capa se agranda desde el valle a distinta velocidad: las de adelante pasan más rápido (paralaje) */
+  :global(html.fm-open) .hill { transition: transform 1.2s cubic-bezier(.65, 0, .25, 1), opacity .5s ease; }
+  :global(html.fm-open) .back { transform: translateY(8%) scale(1.6); opacity: 0; transition-delay: .1s, .55s; }
+  :global(html.fm-open) .mid { transform: translateY(16%) scale(2.6); opacity: 0; transition-delay: .05s, .65s; }
+  :global(html.fm-open) .front { transform: translateY(26%) scale(4); opacity: 0; transition-delay: 0s, .75s; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.fm-loading) .loader { display: none; }
+  }
+</style>

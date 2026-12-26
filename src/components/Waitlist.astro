@@ -1,0 +1,361 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { waitlistConfig as cfg } from '../config/waitlist';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { waitlist: w } = t(lang);
+
+/*
+  Lista de espera (Google Forms). El formulario valida en el navegador, muestra errores junto a cada
+  campo y un resumen anunciado. «Cómo cuidamos tus datos» se abre en una ventana (<dialog> #privacidad)
+  desde el checkbox o el footer; su botón «Entendido, acepto» marca el consentimiento.
+  Sin JS, el formulario se envía directo a Google (si `action` está configurado).
+*/
+const f = cfg.fields;
+const p = w.privacy;
+const configured = Boolean(cfg.action);
+---
+<section class="waitlist" id="lista-de-espera" aria-labelledby="waitlist-title" data-waitlist
+  data-action={cfg.action} data-msg={JSON.stringify(w.errors)} data-success-text={w.success.text}>
+  <div class="inner">
+    <div class="copy">
+      <p class="eyebrow">{w.eyebrow}</p>
+      <h2 id="waitlist-title">{w.title.before} <em>{w.title.accent}</em></h2>
+      <p class="lead">{w.lead}</p>
+      <ul class="promises">
+        {w.promises.map((p) => (
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {p}
+          </li>
+        ))}
+      </ul>
+      <img class="foxy" src={url('/foxy/foxy-warm-640.webp')} alt="" width="640" height="640" loading="lazy" decoding="async" />
+    </div>
+
+    <div class="panel">
+      <form
+        class="form"
+        novalidate
+        method="post"
+        action={configured ? cfg.action : undefined}
+        target={configured ? '_blank' : undefined}
+        data-form
+      >
+        <div class="summary" role="alert" tabindex="-1" hidden data-summary></div>
+
+        <div class="field" data-field>
+          <label for={`wl-name-${lang}`}>{w.fields.name} <span class="req">{w.required}</span></label>
+          <input id={`wl-name-${lang}`} name={f.name} type="text" autocomplete="name" required maxlength="120"
+            aria-describedby={`wl-name-${lang}-err`} data-rule="required" />
+          <p class="err" id={`wl-name-${lang}-err`} data-err></p>
+        </div>
+
+        <div class="field" data-field>
+          <label for={`wl-email-${lang}`}>{w.fields.email} <span class="req">{w.required}</span></label>
+          <input id={`wl-email-${lang}`} name={f.email} type="email" inputmode="email" autocomplete="email" required maxlength="160"
+            aria-describedby={`wl-email-${lang}-hint wl-email-${lang}-err`} data-rule="email" />
+          <p class="hint" id={`wl-email-${lang}-hint`}>{w.fields.emailHint}</p>
+          <p class="err" id={`wl-email-${lang}-err`} data-err></p>
+        </div>
+
+        <fieldset class="field roles" data-field data-rule="radio" aria-describedby={`wl-role-${lang}-err`}>
+          <legend>{w.fields.role} <span class="req">{w.required}</span></legend>
+          <div class="chips">
+            {w.fields.roles.map((r, i) => (
+              <label class="chip">
+                <input type="radio" name={f.role} value={r} required={i === 0} />
+                <span>{r}</span>
+              </label>
+            ))}
+          </div>
+          <p class="err" id={`wl-role-${lang}-err`} data-err></p>
+        </fieldset>
+
+        <div class="field" data-field>
+          <label for={`wl-org-${lang}`}>{w.fields.org} <span class="opt">({w.optional})</span></label>
+          <input id={`wl-org-${lang}`} name={f.org} type="text" autocomplete="organization" maxlength="160" />
+        </div>
+
+        <input type="hidden" name={f.lang} value={lang} />
+        <!-- Trampa para bots: invisible y fuera del orden de tabulación -->
+        <div class="hp" aria-hidden="true">
+          <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" data-hp /></label>
+        </div>
+
+        <div class="field consent" data-field>
+          <label class="check">
+            <input type="checkbox" required aria-describedby={`wl-consent-${lang}-err`} data-rule="consent" data-consent />
+            <span>{w.consent}</span>
+          </label>
+          <a class="privacy-link" href="#privacidad" aria-haspopup="dialog" data-open-privacy>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z" /><path d="m8.8 12.2 2.2 2.2 4.4-4.6" /></svg>
+            {w.privacyLink}
+          </a>
+          <p class="err" id={`wl-consent-${lang}-err`} data-err></p>
+        </div>
+
+        <p class="minors">{w.minors}</p>
+
+        <button class="btn btn-dark submit" type="submit" data-submit data-sending={w.sending}>
+          <span data-submit-label>{w.submit}</span>
+        </button>
+      </form>
+
+      <div class="success" role="status" tabindex="-1" hidden data-success>
+        <img src={url('/brand/foxy-mark-clay-192.webp')} alt="" width="192" height="192" />
+        <p class="success-title">{w.success.title}</p>
+        <p class="success-text" data-success-msg></p>
+        <button type="button" class="again" data-again>{w.success.again}</button>
+      </div>
+
+    </div>
+  </div>
+
+  <dialog class="privacy" id="privacidad" aria-labelledby={`privacy-title-${lang}`} data-privacy>
+    <div class="dlg">
+      <header class="dlg-head">
+        <span class="dlg-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z" /><path d="m8.8 12.2 2.2 2.2 4.4-4.6" /></svg>
+        </span>
+        <div>
+          <h3 id={`privacy-title-${lang}`}>{p.title}</h3>
+          <p class="dlg-intro">{p.intro}</p>
+        </div>
+        <button type="button" class="dlg-x" data-close-privacy>
+          <span class="visually-hidden">{p.close}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="dlg-body" data-lenis-prevent>
+        <section class="blk">
+          <h4><span class="ico i-info" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>{p.what.h}</h4>
+          <ul class="chips-list">{p.what.chips.map((c) => <li>{c}</li>)}</ul>
+        </section>
+
+        <section class="blk">
+          <h4><span class="ico i-info" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></svg></span>{p.use.h}</h4>
+          <div class="use">
+            <div class="use-col yes">
+              <p class="use-label">{p.use.yesLabel}</p>
+              <ul>{p.use.yes.map((t) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{t}</li>)}</ul>
+            </div>
+            <div class="use-col never">
+              <p class="use-label">{p.use.neverLabel}</p>
+              <ul>{p.use.never.map((t) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>{t}</li>)}</ul>
+            </div>
+          </div>
+        </section>
+
+        <div class="pair">
+          <section class="blk">
+            <h4><span class="ico i-info" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg></span>{p.where.h}</h4>
+            <p>{p.where.p}</p>
+          </section>
+          <section class="blk">
+            <h4><span class="ico i-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg></span>{p.rights.h}</h4>
+            <p>{p.rights.p}</p>
+            {cfg.contactEmail && <p class="contact">{p.contact} <a href={`mailto:${cfg.contactEmail}`}>{cfg.contactEmail}</a>.</p>}
+          </section>
+        </div>
+
+        <section class="blk warn" role="note">
+          <h4><span class="ico i-warn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 3 19.5h18L12 4z" /><path d="M12 10v4.5M12 17h.01" /></svg></span>{p.minors.h}</h4>
+          <p>{p.minors.p}</p>
+        </section>
+      </div>
+
+      <footer class="dlg-foot">
+        <button type="button" class="btn-ghost" data-close-privacy>{p.close}</button>
+        <button type="button" class="btn btn-dark" data-accept-privacy>{p.accept}</button>
+      </footer>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  .waitlist {
+    position: relative;
+    padding: 80px var(--gutter) 150px;
+    /* Atardecer pleno: del durazno de «Equipo» a un coral que anticipa la noche del footer */
+    background:
+      radial-gradient(40% 50% at 20% 70%, rgb(255 236 200 / .6), transparent 70%),
+      linear-gradient(180deg, #ffd9bf 0%, #ffc9a3 45%, #f7a982 100%);
+    overflow-x: clip;
+  }
+  .inner {
+    width: min(100%, var(--maxw)); margin-inline: auto;
+    display: grid; gap: 40px;
+  }
+  @media (min-width: 1000px) {
+    .inner { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 5vw; align-items: start; }
+  }
+
+  .eyebrow { margin: 0 0 12px; font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8a3a0c; }
+  h2 { margin: 0; font-size: var(--fs-h2); line-height: 1.02; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  h2 em { font-style: normal; color: #9b3c0c; }
+  .lead { margin: 18px 0 0; max-width: 42ch; font-size: var(--fs-lead); line-height: 1.6; color: #4a3a2e; }
+  .promises { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; }
+  .promises li { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
+  .promises svg { width: 22px; height: 22px; flex: none; padding: 3px; border-radius: 50%; background: #fff; color: var(--ok-ink); fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .foxy { display: block; width: min(300px, 70%); height: auto; margin-top: 28px; filter: drop-shadow(0 26px 30px rgb(120 50 10 / .3)); }
+  @media (max-width: 999px) { .foxy { width: 180px; margin: 20px 0 -10px auto; } }
+
+  /* ---------- Panel del formulario ---------- */
+  .panel {
+    padding: clamp(22px, 3vw, 36px);
+    border-radius: 32px;
+    background: rgb(255 255 255 / .92);
+    border: 1px solid rgb(255 255 255 / .95);
+    box-shadow: 0 50px 90px -50px rgb(120 50 10 / .6);
+  }
+  /* `hidden` tiene que ganarle al display de cada bloque */
+  .panel [hidden] { display: none !important; }
+  .form { display: grid; gap: 18px; }
+  .field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  label, legend { font-weight: 800; color: var(--ink); padding: 0; }
+  .req { font-size: .72rem; font-weight: 800; letter-spacing: .04em; color: #8a3a0c; margin-left: 4px; }
+  .opt { font-weight: 600; color: var(--ink-muted); }
+  input[type='text'], input[type='email'] {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1.5px solid #cfd8e3;
+    background: #fff;
+    font: inherit; font-size: 1rem; color: var(--ink);
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  input:hover { border-color: #aab7c7; }
+  input:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 4px rgb(37 96 130 / .2); }
+  input[aria-invalid='true'] { border-color: var(--err); background: #fffafa; }
+  .hint { margin: 0; font-size: var(--fs-meta); color: #6a7686; }
+  .err { margin: 0; font-size: .88rem; font-weight: 700; color: var(--err-ink); }
+  .err:empty { display: none; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip span {
+    display: inline-flex; align-items: center; min-height: 44px;
+    padding: 8px 16px; border-radius: 999px;
+    border: 1.5px solid #cfd8e3; background: #fff;
+    font-weight: 700; color: var(--ink-soft);
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .chip:hover span { border-color: #aab7c7; }
+  .chip input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .roles[aria-invalid='true'] .chip span { border-color: var(--err); }
+
+  .check { display: flex; align-items: flex-start; gap: 12px; font-weight: 600; color: var(--ink-soft); line-height: 1.5; cursor: pointer; }
+  .check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ink); cursor: pointer; }
+  .check input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .privacy-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-left: 34px; padding-block: 10px; margin-block: -10px; /* área táctil ~44 px sin mover el diseño: relleno arriba/abajo que se compensa con margen negativo */ font-weight: 800; color: var(--info-ink); text-underline-offset: 4px; }
+  .privacy-link svg { width: 18px; height: 18px; color: var(--ok-ink); }
+  .privacy-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+  .minors { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--warn-bg); border-left: 4px solid var(--warn); font-size: .9rem; color: #5c4300; }
+
+  .summary { padding: 12px 14px; border-radius: 14px; background: var(--err-bg); border-left: 4px solid var(--err); color: var(--err-ink); font-weight: 700; }
+  .summary:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .submit { justify-self: start; min-width: 220px; justify-content: center; }
+  .submit[disabled] { opacity: .7; cursor: progress; }
+
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .success { display: grid; justify-items: center; gap: 8px; padding: 24px 8px; text-align: center; }
+  .success:focus { outline: none; }
+  .success img { width: 72px; height: 72px; border-radius: 50%; background: var(--ok-bg); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ok); }
+  .success-title { margin: 6px 0 0; font-family: var(--font-display); font-size: var(--fs-h4); font-weight: 700; letter-spacing: -.015em; color: var(--ok-ink); }
+  .success-text { margin: 0; color: var(--ink-soft); }
+  .again { margin-top: 10px; padding: 10px 16px; border-radius: 999px; border: 1.5px solid #cfd8e3; background: #fff; font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }
+  .again:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- «Cómo cuidamos tus datos»: ventana emergente ---------- */
+  .privacy {
+    width: min(680px, calc(100vw - 24px));
+    max-height: min(88vh, 860px);
+    padding: 0;
+    border: 0;
+    border-radius: 28px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 40px 100px -30px rgb(20 30 60 / .55);
+    overflow: hidden;
+  }
+  .privacy[open] { display: flex; animation: dlg-in .35s cubic-bezier(.2, .9, .3, 1.15); }
+  .privacy::backdrop { background: rgb(25 35 63 / .55); backdrop-filter: blur(4px); animation: fade .3s ease; }
+  /* Sin JS el enlace salta a #privacidad: se muestra en línea, sin modal */
+  .privacy:target:not([open]) { display: block; position: static; margin: 32px auto 0; max-height: none; }
+  @keyframes dlg-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  .dlg { display: flex; flex-direction: column; min-height: 0; width: 100%; }
+  .dlg-head {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start;
+    padding: 24px 24px 18px;
+    background: linear-gradient(160deg, #fff6ec 0%, #ffe9d6 100%);
+    border-bottom: 1px solid #f3e2d0;
+  }
+  .dlg-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: #fff; color: var(--ok-ink); box-shadow: 0 10px 20px -12px rgb(120 60 20 / .5); }
+  .dlg-icon svg, .ico svg, .dlg-x svg, .use svg, .privacy-link svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .dlg-icon svg { width: 26px; height: 26px; }
+  .dlg-head h3 { margin: 2px 0 4px; font-size: clamp(1.35rem, 3vw, 1.7rem); line-height: 1.15; letter-spacing: -.02em; }
+  .dlg-intro { margin: 0; color: var(--ink-soft); }
+  .dlg-x { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .8); color: var(--ink); cursor: pointer; }
+  .dlg-x:hover { background: #fff; }
+  .dlg-x svg { width: 20px; height: 20px; }
+  .dlg-x:focus-visible, .btn-ghost:focus-visible, .dlg-foot .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .dlg-body { display: grid; gap: 14px; padding: 20px 24px; overflow-y: auto; overscroll-behavior: contain; }
+  .blk { padding: 16px 18px; border-radius: 18px; background: #f7f9fc; }
+  .blk h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1rem; font-weight: 800; color: var(--ink); }
+  .blk p { margin: 0; line-height: 1.55; color: var(--ink-soft); }
+  .ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 10px; }
+  .ico svg { width: 18px; height: 18px; }
+  .i-info { background: var(--info-bg); color: var(--info-ink); }
+  .i-ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .i-warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .chips-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips-list li { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid #dfe6ee; font-weight: 700; font-size: .92rem; color: var(--ink); }
+
+  .use { display: grid; gap: 10px; }
+  @media (min-width: 560px) { .use { grid-template-columns: 1fr 1fr; } }
+  .use-col { padding: 12px 14px; border-radius: 14px; }
+  .use-col.yes { background: var(--ok-bg); }
+  .use-col.never { background: #fff; border: 1px solid #e6ebf1; }
+  .blk .use-label { margin: 0 0 6px; font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .blk .yes .use-label { color: var(--ok-ink); }
+  .blk .never .use-label { color: var(--ink-soft); }
+  .use ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .use li { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; font-size: .95rem; line-height: 1.4; color: var(--ink); }
+  .use li svg { flex: none; width: 18px; height: 18px; margin-top: 1px; stroke-width: 3; }
+  .yes li svg { color: var(--ok); }
+  /* «Nunca» es una promesa, no un error: la cruz va en gris, no en rojo */
+  .never li svg { color: #8a97a8; }
+
+  .pair { display: grid; gap: 14px; }
+  @media (min-width: 560px) { .pair { grid-template-columns: 1fr 1fr; } }
+  .blk.warn { background: var(--warn-bg); border: 1px solid #f3d892; }
+  .blk.warn p { color: #5c4300; }
+  .blk .contact { margin-top: 8px; }
+
+  .dlg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 16px 24px 20px; border-top: 1px solid #edf1f5; }
+  .btn-ghost { min-height: 46px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #cfd8e3; background: #fff; font-weight: 800; color: var(--ink); cursor: pointer; }
+  .btn-ghost:hover { border-color: #aab7c7; }
+  @media (max-width: 520px) {
+    .dlg-head { padding: 18px 16px 14px; gap: 10px; }
+    .dlg-icon { width: 40px; height: 40px; border-radius: 12px; }
+    .dlg-body { padding: 16px; }
+    .dlg-foot { padding: 14px 16px 16px; }
+    .dlg-foot > * { flex: 1 1 auto; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .privacy[open], .privacy::backdrop { animation: none; } }
+</style>
+
+<script>
+  import { initWaitlist } from '../scripts/waitlist';
+  initWaitlist();
+</script>

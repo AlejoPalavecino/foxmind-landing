@@ -1,0 +1,52 @@
+---
+import '@fontsource-variable/nunito/wght.css';
+import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import '../styles/global.css';
+import { t, type Lang } from '../i18n/ui';
+import Loader from '../components/Loader.astro';
+import { url } from '../utils/url';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const copy = t(lang);
+const alternate = copy.nav.otherLang;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{copy.meta.title}</title>
+    <meta name="description" content={copy.meta.description} />
+    <meta name="theme-color" content="#5a9fe0" />
+    <!-- Favicon: solo la cara de Foxy, que a 16–32 px se entiende mejor que la marca completa -->
+    <link rel="icon" type="image/png" sizes="32x32" href={url('/brand/favicon-32.png')} />
+    <link rel="icon" type="image/png" sizes="48x48" href={url('/brand/favicon-48.png')} />
+    <link rel="apple-touch-icon" href={url('/brand/apple-touch-icon.png')} />
+    <link rel="alternate" hreflang={alternate.code} href={url(alternate.href)} />
+    <link rel="preload" as="image" href={url('/foxy/foxy-warm-640.webp')} imagesrcset={`${url('/foxy/foxy-warm-320.webp')} 320w, ${url('/foxy/foxy-warm-640.webp')} 640w`} imagesizes="(max-width: 700px) 46vw, 30vw" />
+    <script is:inline>
+      // Oculta los elementos de la entrada solo si va a haber animación.
+      // Si el JS principal no arranca en 6 s, se vuelve a mostrar todo.
+      // La cortina de entrada (Loader.astro) también depende de esta clase: sin JS o con movimiento
+      // reducido no se muestra.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('js-anim');
+        // La cortina se ve solo en la primera visita (la marca la guarda Loader.astro).
+        var seen = false;
+        try { seen = localStorage.getItem('fm-seen') === '1'; } catch (e) {}
+        if (!seen) document.documentElement.classList.add('fm-loading');
+        setTimeout(function () {
+          if (!window.__heroReady) document.documentElement.classList.remove('js-anim');
+        }, 6000);
+      }
+    </script>
+    <meta property="og:title" content={copy.meta.title} />
+    <meta property="og:description" content={copy.meta.description} />
+  </head>
+  <body>
+    <Loader />
+    <a class="skip-link" href="#contenido">{copy.skip}</a>
+    <slot />
+  </body>
+</html>

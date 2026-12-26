@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Hero from './Hero.astro';
+import Story from './Story.astro';
+import Milestones from './Milestones.astro';
+import Problem from './Problem.astro';
+import Solution from './Solution.astro';
+import Team from './Team.astro';
+import Waitlist from './Waitlist.astro';
+import Footer from './Footer.astro';
+import type { Lang } from '../i18n/ui';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<Base lang={lang}>
+  <Nav lang={lang} />
+  <main>
+    <Hero lang={lang} />
+    <Story lang={lang} />
+    <Milestones lang={lang} />
+    <Problem lang={lang} />
+    <Solution lang={lang} />
+    <Team lang={lang} />
+    <Waitlist lang={lang} />
+  </main>
+  <Footer lang={lang} />
+</Base>

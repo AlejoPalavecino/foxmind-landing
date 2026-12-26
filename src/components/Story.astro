@@ -1,0 +1,290 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { url } from '../utils/url';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { story } = t(lang);
+
+// Tamaño real de cada ilustración (public/story/*-900.webp): reserva el espacio y evita saltos
+const dims: Record<string, [number, number]> = {
+  noche: [900, 875], pila: [798, 900], amanecer: [900, 843], aula: [900, 653],
+};
+
+---
+<section class="story" id="historia" aria-labelledby="story-title" data-story>
+  <div class="story-pin" data-story-pin>
+    <div class="story-track" data-story-track>
+      <header class="panel intro" data-story-intro>
+        <p class="eyebrow">{story.eyebrow}</p>
+        <h2 id="story-title">{story.title}</h2>
+        <p class="intro-lead">{story.intro}</p>
+        <p class="hint" aria-hidden="true">
+          {story.hint}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </p>
+      </header>
+
+      <ol class="chapters">
+        {story.chapters.map((c, i) => (
+          <li class={`panel chapter tone-${c.tone} ${i % 2 ? 'flip' : ''}`} data-chapter>
+            <article class="stage">
+              <figure class="art" data-art>
+                <img
+                  src={url(`/story/${c.img}-900.webp`)}
+                  alt={c.alt}
+                  width={dims[c.img][0]} height={dims[c.img][1]}
+                  loading="lazy" decoding="async"
+                />
+              </figure>
+              <div class="text" data-text>
+                <span class="kicker">{c.short}</span>
+                <h3>{c.title}</h3>
+                {'quote' in c && c.quote && <p class="quote">{c.quote}</p>}
+                <p class="body">{c.text}</p>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <!-- Progreso del recorrido horizontal (solo escritorio) -->
+    <div class="progress" aria-hidden="true" data-progress>
+      <div class="bar"><span class="fill" data-progress-fill></span></div>
+      <ol>
+        {story.chapters.map((c) => <li data-progress-step>{c.short}</li>)}
+      </ol>
+    </div>
+  </div>
+
+</section>
+
+<style>
+  .story {
+    --cream: #fdf6ee;
+    --night: #19233f;
+    --night-2: #222f57;
+    --dawn: #ffd6b5;
+    position: relative;
+    z-index: 1;
+    /* Arranca en el mismo azul en el que termina el hero: empalme sin borde.
+       El -2px tapa la línea de 1px que deja el redondeo del pin (se veía el fondo claro del body). */
+    margin-top: -2px;
+    background: var(--night);
+  }
+
+  /* ================= Base: lectura vertical (móvil y movimiento reducido) ================= */
+  .story-pin { position: relative; }
+  .story-track {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-bottom: 56px;
+    background: linear-gradient(180deg,
+      var(--night) 0%, var(--night-2) 40%, #514a78 50%, #96698a 58%, #dc9f90 66%, var(--dawn) 74%, var(--cream) 94%);
+  }
+  .chapters { list-style: none; margin: 0; padding: 0; display: contents; }
+
+  .panel { position: relative; padding-inline: var(--gutter); }
+  .intro { padding-block: 64px 40px; max-width: 760px; }
+  .eyebrow {
+    margin: 0 0 14px;
+    font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .intro h2 {
+    margin: 0;
+    font-size: var(--fs-h2);
+    line-height: 1.02; letter-spacing: -.03em;
+    color: #f4f6fd;
+    text-wrap: balance;
+  }
+  .intro-lead { margin: 20px 0 0; font-size: var(--fs-lead); color: #c9d3ee; max-width: 40ch; }
+  .intro .eyebrow { color: #ffc58f; }
+  .hint { display: none; }
+
+  /* Escena: un "escenario" enmarcado por capítulo, con la ilustración grande y el texto al lado */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    gap: 8px;
+    padding: 28px 24px 32px;
+    border-radius: 32px;
+  }
+  .tone-night .stage {
+    color: #eef2fc;
+    background:
+      radial-gradient(60% 70% at 30% 55%, rgb(255 186 120 / .22), transparent 70%),
+      linear-gradient(160deg, #26355f 0%, #18213d 100%);
+    border: 1px solid rgb(255 255 255 / .09);
+    box-shadow: 0 40px 80px -40px rgb(5 10 30 / .7);
+  }
+  .tone-night.flip .stage {
+    background:
+      radial-gradient(60% 70% at 70% 55%, rgb(150 180 255 / .18), transparent 70%),
+      linear-gradient(200deg, #26355f 0%, #18213d 100%);
+  }
+  .tone-dawn .stage {
+    color: var(--ink);
+    background:
+      radial-gradient(60% 70% at 30% 50%, rgb(255 214 150 / .75), transparent 70%),
+      linear-gradient(160deg, #fff6ec 0%, #ffe1c8 100%);
+    border: 1px solid rgb(255 255 255 / .8);
+    box-shadow: 0 40px 80px -44px rgb(140 70 20 / .45);
+  }
+  .tone-dawn.flip .stage {
+    background:
+      radial-gradient(60% 70% at 70% 50%, rgb(255 214 150 / .75), transparent 70%),
+      linear-gradient(200deg, #fff6ec 0%, #ffe1c8 100%);
+  }
+  /* Estrellas dentro de las escenas nocturnas */
+  .tone-night .stage::before {
+    content: '';
+    position: absolute; inset: 0; z-index: -1;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 72%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 46% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 63% 84%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 82% 26%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 92% 64%, #fff 50%, transparent 51%);
+    background-size: 280px 280px;
+    opacity: .55;
+    animation: twinkle 6s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .35; } to { opacity: .7; } }
+
+  .art { margin: 0; justify-self: center; width: min(78%, 340px); }
+  .art img { width: 100%; height: auto; filter: drop-shadow(0 26px 30px rgb(0 0 0 / .28)); }
+  .tone-dawn .art img { filter: drop-shadow(0 26px 30px rgb(150 80 20 / .25)); }
+
+  .kicker {
+    display: inline-block;
+    margin-bottom: 10px;
+    font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    opacity: .8;
+  }
+  .tone-night .kicker { color: #ffc58f; }
+  .tone-dawn .kicker { color: var(--accent); }
+  .text h3 {
+    margin: 0 0 14px;
+    font-size: var(--fs-h3);
+    line-height: 1.06; letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+  .body { margin: 0; font-size: var(--fs-lead); line-height: 1.65; max-width: 46ch; }
+  .tone-night .body { color: #d5ddf2; }
+  .tone-dawn .body { color: #3a4659; }
+  .quote {
+    margin: 0 0 16px;
+    font-family: var(--font-display); font-weight: 600; letter-spacing: -.02em;
+    font-size: var(--fs-h3);
+    line-height: 1.12;
+    color: var(--accent);
+    text-wrap: balance;
+  }
+
+  .progress { display: none; }
+
+  /* ================= Escritorio: recorrido horizontal fijado (lo activa story.ts) ================= */
+  /* Sube sobre el último tramo del hero fijado (ya en noche) para acortar el hueco entre secciones. */
+  :global(html.story-h) .story { margin-top: -46vh; }
+  /* Borde superior difuminado: al subir sobre el hero (cuyo velo nocturno todavía deja ver el paisaje)
+     un borde de color plano se veía como una línea. Este degradé lo funde con la noche del hero. */
+  :global(html.story-h) .story::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 100%;
+    height: 24vh; /* 70 % del pin − 46vh: con la página arriba de todo no llega a tapar el pie del hero */
+    background: linear-gradient(180deg,
+      rgb(25 35 63 / 0) 0%, rgb(25 35 63 / .35) 35%, rgb(25 35 63 / .8) 70%, var(--night) 100%);
+    pointer-events: none;
+  }
+  :global(html.story-h) .story-pin { height: 100vh; overflow: hidden; padding-top: 0; }
+  :global(html.story-h) .story-track {
+    flex-direction: row;
+    align-items: center;
+    gap: 3vw;
+    height: 100%;
+    width: max-content;
+    padding: 92px 8vw 102px 0; /* abajo: barra de progreso (16 + 54 px) y 32 px de aire hasta la tarjeta */
+    /* Noche → violeta → rosado → amanecer: los tonos intermedios evitan el gris y el salto de luz.
+       El último ancho de pantalla queda en crema plano para empalmar con «Reconocimientos». */
+    background: linear-gradient(90deg,
+      var(--night) 0%, var(--night-2) 34%, #514a78 44%, #96698a 51%, #dc9f90 58%, var(--dawn) 66%, var(--cream) calc(100% - 100vw));
+  }
+  /* Funde el borde superior con la noche del hero. Se desvanece también hacia la derecha:
+     cuando terminaba en seco dejaba un corte vertical entre «El problema» y «La idea». */
+  :global(html.story-h) .story-track::before {
+    content: '';
+    position: absolute; left: 0; top: 0;
+    width: 36%; height: 220px;
+    background: linear-gradient(180deg, var(--night), rgb(25 35 63 / 0));
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent);
+    mask-image: linear-gradient(90deg, #000 45%, transparent);
+    pointer-events: none;
+  }
+  :global(html.story-h) .panel { flex: none; height: 100%; display: flex; align-items: center; padding: 0; }
+
+  :global(html.story-h) .intro {
+    width: 46vw; max-width: none;
+    flex-direction: column; align-items: flex-start; justify-content: center;
+    padding-left: max(var(--gutter), (100vw - var(--maxw)) / 2);
+    padding-right: 2vw;
+  }
+  :global(html.story-h) .hint {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 32px; font-weight: 800; color: #c9d3ee;
+  }
+  :global(html.story-h) .hint svg { width: 20px; height: 20px; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateX(6px); } }
+
+  :global(html.story-h) .chapter { width: min(84vw, 1240px); }
+  :global(html.story-h) .stage {
+    width: 100%;
+    height: min(100%, 720px);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 3vw;
+    padding: clamp(28px, 4vh, 48px) clamp(32px, 4vw, 64px);
+    border-radius: 40px;
+  }
+  :global(html.story-h) .flip .art { order: 2; }
+  :global(html.story-h) .art { width: 100%; max-width: 560px; }
+  :global(html.story-h) .art img { max-height: 58vh; width: auto; max-width: 100%; margin-inline: auto; display: block; }
+
+  :global(html.story-h) .progress {
+    display: block;
+    position: absolute;
+    left: 50%; bottom: 16px;
+    translate: -50% 0;
+    width: min(560px, 70vw);
+    padding: 10px 18px 12px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .86);
+    box-shadow: 0 10px 30px -18px rgb(15 42 71 / .5);
+  }
+  .bar { height: 4px; border-radius: 4px; background: rgb(32 44 61 / .14); overflow: hidden; }
+  .fill { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+  .progress ol {
+    list-style: none; margin: 8px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    font-size: .74rem; font-weight: 800; letter-spacing: .04em;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .progress li { transition: color .3s ease; }
+  .progress li.is-active { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tone-night .stage::before, .hint svg { animation: none; }
+  }
+</style>
+
+<script>
+  import { initStory } from '../scripts/story';
+  initStory();
+</script>
